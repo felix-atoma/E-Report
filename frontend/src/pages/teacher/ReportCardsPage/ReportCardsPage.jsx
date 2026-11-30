@@ -1,11 +1,12 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../../services/api';
 import { reportsService } from '../../../services/reportsService';
 import { classesService } from '../../../services/classesService';
+import { isPrimaryLevel } from '../../../utils/examKinds';
 import { useAuth } from '../../../context/AuthContext';
 import AppShell from '../../../components/layout/AppShell/AppShell';
 import PageHeader from '../../../components/layout/PageHeader/PageHeader';
@@ -29,12 +30,15 @@ function downloadBlob(blob, filename) {
   window.URL.revokeObjectURL(url);
 }
 
-async function downloadReportPdf(reportId) {
-  const res = await api.get(`/reports/${reportId}/pdf-download`, { responseType: 'blob' });
+async function downloadReportPdf(reportId, english = false) {
+  const res = await api.get(`/reports/${reportId}/pdf-download`, {
+    params: english ? { english: true } : {},
+    responseType: 'blob',
+  });
   const url = URL.createObjectURL(res.data);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `bulletin-${reportId}.pdf`;
+  a.download = `${english ? 'bulletin-anglais' : 'bulletin'}-${reportId}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -43,6 +47,8 @@ function ReportCardsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
+  const location = useLocation();
+  const englishReportMode = isAdmin && location.pathname === '/admin/english-reports';
   const qc = useQueryClient();
 
   const [classFilter, setClass]    = useState('');
@@ -160,11 +166,14 @@ function ReportCardsPage() {
       const matchStatus = !statusFilter || r.status      === statusFilter;
       const matchYear   = !yearFilter   || r.academicYear === yearFilter;
       const matchTerm   = !termFilter   || String(r.termNumber) === termFilter;
-      return matchClass && matchStatus && matchYear && matchTerm;
+      const matchCycle  = !englishReportMode || isPrimaryLevel(r.class?.level);
+      return matchClass && matchStatus && matchYear && matchTerm && matchCycle;
     });
-  }, [reports, classFilter, statusFilter, yearFilter, termFilter]);
+  }, [reports, classFilter, statusFilter, yearFilter, termFilter, englishReportMode]);
 
-  const classOptions = classes.map((c) => ({ value: c.id, label: c.name }));
+  const classOptions = classes
+    .filter((c) => !englishReportMode || isPrimaryLevel(c.level))
+    .map((c) => ({ value: c.id, label: c.name }));
 
   const yearOptions = useMemo(() => {
     const years = [...new Set(reports.map((r) => r.academicYear).filter(Boolean))].sort().reverse();
@@ -254,7 +263,7 @@ function ReportCardsPage() {
     {
       key: 'actions',
       label: '',
-      style: { width: '220px', textAlign: 'right' },
+      style: { width: '300px', textAlign: 'right' },
       render: (r) => (
         <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <Link to={isAdmin ? `/admin/reports/${r.id}` : `/teacher/reports/${r.id}`}>
@@ -292,15 +301,34 @@ function ReportCardsPage() {
               {downloadingId === r.id ? t('reportCardsFull.downloading') : t('reportCardsFull.pdfBtn')}
             </Button>
           )}
+          {r.status === 'PUBLISHED' && isPrimaryLevel(r.class?.level) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={downloadingId === r.id}
+              onClick={async () => {
+                setDownloadingId(r.id);
+                try {
+                  await downloadReportPdf(r.id, true);
+                } catch {
+                  toast.error(t('reportCardsFull.toast.downloadError'));
+                } finally {
+                  setDownloadingId(null);
+                }
+              }}
+            >
+              {downloadingId === r.id ? '…' : 'Bulletin anglais PDF'}
+            </Button>
+          )}
         </div>
       ),
     },
   ];
 
   return (
-    <AppShell title={t('reportCards.title')}>
+    <AppShell title={englishReportMode ? t('nav.primaryEnglishReports') : t('reportCards.title')}>
       <PageHeader
-        title={t('reportCards.title')}
+        title={englishReportMode ? t('nav.primaryEnglishReports') : t('reportCards.title')}
         subtitle={t('reportCardsFull.subtitle', { count: filtered.length })}
         actions={<Button size="sm" onClick={() => setCreateOpen(true)}>{t('reportCards.newReports')}</Button>}
       />

@@ -458,37 +458,62 @@ export default function PrintReportCardPage() {
           <table className="pr-grades pr-grades--primary">
             <thead>
               <tr className="pr-grades__head-top">
-                <th className="pr-grades__col-num">N°</th>
-                <th className="pr-grades__col-matiere">Matière</th>
-                <th className="pr-grades__col-moy">Note</th>
-                <th className="pr-grades__col-rang">Rang</th>
-                <th className="pr-grades__col-appr">Appréciation</th>
+                <th rowSpan={2} className="pr-grades__col-matiere">Matière</th>
+                <th colSpan={2} className="pr-grades__group">Interrogations</th>
+                <th rowSpan={2} className="pr-grades__col-dev">Devoir</th>
+                <th rowSpan={2} className="pr-grades__col-cmp">Composition</th>
+                <th rowSpan={2} className="pr-grades__col-moy">Moy.</th>
+                <th rowSpan={2} className="pr-grades__col-coef">Coef</th>
+                <th rowSpan={2} className="pr-grades__col-pts">Points</th>
+                <th rowSpan={2} className="pr-grades__col-rang">Rang</th>
+                <th rowSpan={2} className="pr-grades__col-appr">Appréciation</th>
+                <th rowSpan={2} className="pr-grades__col-prof">Nom du professeur</th>
+                <th rowSpan={2} className="pr-grades__col-sig">Signature du professeur</th>
+              </tr>
+              <tr className="pr-grades__head-sub">
+                <th className="pr-grades__col-num">Interrogation 1</th>
+                <th className="pr-grades__col-num">Interrogation 2</th>
               </tr>
             </thead>
             <tbody>
-              {primaryGrades.map((g, i) => {
+              {primaryGrades.map((g) => {
                 const moy = g.moyenneMatiere ?? g.score;
                 const fail = moy != null && moy < 10;   // moitié du barème de la matière
                 return (
                   <tr key={g.subjectId ?? g.id}>
-                    <td className="pr-grades__col-num">{i + 1}</td>
                     <td className="pr-grades__col-matiere">{g.subject?.nameFr ?? '—'}</td>
+                    <td>{fmtNote(g.noteInterro1)}</td>
+                    <td>{fmtNote(g.noteInterro2)}</td>
+                    <td className="pr-grades__col-dev">{fmtNote(g.noteDevoir)}</td>
+                    <td className="pr-grades__col-cmp">{fmtNote(g.noteComposition)}</td>
                     <td className={`pr-grades__col-moy${fail ? ' pr-grades__fail' : ' pr-grades__pass'}`}>
-                      {moy == null ? '—' : fmt((moy * subjectMax(g)) / 20)}
-                      <span className="pr-val-denom"> / {subjectMax(g)}</span>
+                      {fmt(moy)}
                     </td>
+                    <td>{displayCoefficient(g) ?? '—'}</td>
+                    <td className="pr-grades__col-pts">{fmt(g.weightedScore)}</td>
                     <td className="pr-grades__col-rang">{g.rangMatiere ?? '—'}</td>
                     <td className={`pr-grades__col-appr${g.appreciation ? (fail ? ' pr-appr--fail' : ' pr-appr--pass') : ''}`}>{g.appreciation ?? '—'}</td>
+                    <td className="pr-grades__col-prof">{g.teacherName ?? '—'}</td>
+                    <td className="pr-grades__col-sig">
+                      {(() => {
+                        const fiche = fiches.find((f) => f.subjectId === g.subjectId);
+                        return fiche?.isSigned ? (fiche.signatureData === 'ADMIN_VERIFIED'
+                          ? <span className="pr-sig-verified">✓</span>
+                          : fiche.signatureData ? <img src={fiche.signatureData} alt="" className="pr-sig-img" /> : <div className="pr-sig-blank" />)
+                          : <div className="pr-sig-blank" />;
+                      })()}
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
             <tfoot>
               <tr className="pr-grades__foot">
-                <td colSpan={2} className="pr-grades__foot-label">TOTAL DES POINTS</td>
-                <td>{fmt(primaryTotal)} / {primaryTotalMax}</td>
-                <td className="pr-grades__foot-label">MOYENNE</td>
+                <td colSpan={5} className="pr-grades__foot-label">TOTAL DES POINTS</td>
+                <td colSpan={2}>{fmt(primaryTotal)} / {primaryTotalMax}</td>
+                <td colSpan={2} className="pr-grades__foot-label">MOYENNE</td>
                 <td>{fmtS(displayAverage)} / 10</td>
+                <td colSpan={2} />
               </tr>
             </tfoot>
           </table>

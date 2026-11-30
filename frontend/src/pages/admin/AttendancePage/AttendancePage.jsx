@@ -70,7 +70,7 @@ export default function AdminAttendancePage() {
       <PageHeader
         title={t('attendance.trackTitle')}
         subtitle={t('attendance.trackSubtitle')}
-        actions={<Link to="/teacher/attendance" className="att-entry-link">Saisir les absences et retards</Link>}
+        actions={<Link to="/admin/attendance/entry" className="att-entry-link">Saisir les absences et retards</Link>}
       />
 
       <Card className="att-controls">

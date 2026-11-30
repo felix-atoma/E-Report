@@ -370,30 +370,48 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     <table class="pr-grades pr-grades--primary">
       <thead>
         <tr class="pr-grades__head-top">
-          <th class="pr-grades__col-num">N°</th>
-          <th class="pr-grades__col-matiere">Matière</th>
-          <th class="pr-grades__col-moy">Note</th>
-          <th class="pr-grades__col-rang">Rang</th>
-          <th class="pr-grades__col-appr">Appréciation</th>
+          <th rowspan="2" class="pr-grades__col-matiere">Matière</th>
+          <th colspan="2" class="pr-grades__group">Interrogations</th>
+          <th rowspan="2" class="pr-grades__col-dev">Devoir</th>
+          <th rowspan="2" class="pr-grades__col-cmp">Composition</th>
+          <th rowspan="2" class="pr-grades__col-moy">Moy.</th>
+          <th rowspan="2" class="pr-grades__col-coef">Coef</th>
+          <th rowspan="2" class="pr-grades__col-pts">Points</th>
+          <th rowspan="2" class="pr-grades__col-rang">Rang</th>
+          <th rowspan="2" class="pr-grades__col-appr">Appréciation</th>
+          <th rowspan="2" class="pr-grades__col-prof">Nom du professeur</th>
+          <th rowspan="2" class="pr-grades__col-sig">Signature du professeur</th>
+        </tr>
+        <tr class="pr-grades__head-sub">
+          <th class="pr-grades__col-num">Interrogation 1</th>
+          <th class="pr-grades__col-num">Interrogation 2</th>
         </tr>
       </thead>
       <tbody>
         {{#each grades}}
         <tr>
-          <td class="pr-grades__col-num">{{inc @index}}</td>
           <td class="pr-grades__col-matiere">{{#if subject.nameFr}}{{subject.nameFr}}{{else}}—{{/if}}</td>
-          <td class="pr-grades__col-moy{{#if this.passed}} pr-grades__pass{{else}} pr-grades__fail{{/if}}">{{this.noteLabel}}<span class="pr-val-denom"> / {{this.noteMax}}</span></td>
+          <td>{{fmtNote this.noteInterro1}}</td>
+          <td>{{fmtNote this.noteInterro2}}</td>
+          <td class="pr-grades__col-dev">{{fmtNote this.noteDevoir}}</td>
+          <td class="pr-grades__col-cmp">{{fmtNote this.noteComposition}}</td>
+          <td class="pr-grades__col-moy{{#if this.passed}} pr-grades__pass{{else}} pr-grades__fail{{/if}}">{{this.moyLabel}}</td>
+          <td>{{this.coefficient}}</td>
+          <td class="pr-grades__col-pts">{{fmtScore this.weightedScore}}</td>
           <td class="pr-grades__col-rang">{{#if this.rangMatiere}}{{this.rangMatiere}}{{else}}—{{/if}}</td>
           <td class="pr-grades__col-appr{{#if this.appreciation}}{{#if this.passed}} pr-appr--pass{{else}} pr-appr--fail{{/if}}{{/if}}">{{#if this.appreciation}}{{this.appreciation}}{{else}}—{{/if}}</td>
+          <td class="pr-grades__col-prof">{{#if this.teacherName}}{{this.teacherName}}{{else}}—{{/if}}</td>
+          <td class="pr-grades__col-sig">{{#if this.adminVerified}}<span class="pr-sig-verified">✓</span>{{else}}{{#if this.signatureData}}<img src="{{this.signatureData}}" alt="" class="pr-sig-img" />{{else}}<div class="pr-sig-blank"></div>{{/if}}{{/if}}</td>
         </tr>
         {{/each}}
       </tbody>
       <tfoot>
         <tr class="pr-grades__foot">
-          <td colspan="2" class="pr-grades__foot-label">{{#if englishOnly}}ENGLISH TOTAL{{else}}TOTAL DES POINTS{{/if}}</td>
-          <td>{{#if englishOnly}}{{englishTotals.total}} / {{englishTotals.max}}{{else}}{{scale.primaryTotal}} / {{scale.primaryTotalMax}}{{/if}}</td>
-          <td class="pr-grades__foot-label">{{#if englishOnly}}AVERAGE{{else}}MOYENNE{{/if}}</td>
+          <td colspan="5" class="pr-grades__foot-label">{{#if englishOnly}}ENGLISH TOTAL{{else}}TOTAL DES POINTS{{/if}}</td>
+          <td colspan="2">{{#if englishOnly}}{{englishTotals.total}} / {{englishTotals.max}}{{else}}{{scale.primaryTotal}} / {{scale.primaryTotalMax}}{{/if}}</td>
+          <td colspan="2" class="pr-grades__foot-label">{{#if englishOnly}}AVERAGE{{else}}MOYENNE{{/if}}</td>
           <td>{{#if englishOnly}}{{englishTotals.average10}} / 10{{else}}{{scale.overallAverage}} / 10{{/if}}</td>
+          <td colspan="2"></td>
         </tr>
       </tfoot>
     </table>

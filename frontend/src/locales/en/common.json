@@ -9,6 +9,7 @@
     "subjects":       "Subjects",
     "reports":        "Report Cards",
     "adminFiches":    "Grade sheets (corrections)",
+    "primaryEnglishReports": "English report cards (primary)",
     "studentCards":   "Student ID cards",
     "parentContacts": "Parent contacts",
     "directorSignature": "Head teacher signature",
