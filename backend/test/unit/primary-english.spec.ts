@@ -70,31 +70,30 @@ describe('primary school — English graded separately', () => {
     } as any);
     const html = (d: ReportCardData) => (service as any).buildHtml(d) as Promise<string>;
 
-    it('CM2: English in the side box, not in the table, total = French only', async () => {
+    it('CM2: keeps English out of the general bulletin and totals', async () => {
       const out = await html(data('CM2'));
-      expect(out).toContain('class="pr-extra"');
-      expect(out).toContain('Hors total et moyenne');
-      const table = out.slice(out.indexOf('<table class="pr-grades pr-grades--primary"'), out.indexOf('class="pr-extra"'));
+      const table = out.slice(out.indexOf('<table class="pr-grades pr-grades--primary"'));
       expect(table).toContain('Français');
       expect(table).not.toContain('Anglais');
-      const box = out.slice(out.indexOf('class="pr-extra"'));
-      expect(box).toContain('9,00');
+      expect(out).not.toContain('class="pr-extra"');
       expect(table).toContain('7,00 / 10'); // le français est une matière de coefficient 1, sur 10
     });
 
-    it('several English subjects: listed in the box with their own total', async () => {
+    it('creates a standalone English bulletin with its own total and average', async () => {
       const d: any = data('CM2');
       d.grades = [
         grade('Français', 14),
         grade('English Grammar', 16),
         { ...grade('Reading Comprehension', 12), subject: { nameFr: 'Reading Comprehension', maxScore: 20, category: 'ANGLAIS' } },
       ];
+      d.englishOnly = true;
       const out = await html(d);
-      const box = out.slice(out.indexOf('class="pr-extra"'));
-      expect(box).toContain('English Grammar');
-      expect(box).toContain('Reading Comprehension');
-      expect(box).toContain('14,00 / 20');           // deux matières d'anglais sur 10
-      expect(out).toContain('7,00 / 10');            // moyenne : le français seul
+      expect(out).toContain('ENGLISH REPORT');
+      expect(out).toContain('English Grammar');
+      expect(out).toContain('Reading Comprehension');
+      expect(out).not.toContain('Français');
+      expect(out).toContain('14,00 / 20');
+      expect(out).toContain('7,00 / 10');
     });
 
     it('secondary school: English stays a normal subject in the table', async () => {

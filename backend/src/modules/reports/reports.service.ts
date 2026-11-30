@@ -10,7 +10,7 @@ import {
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import archiver = require('archiver');
 import { PrismaService } from '../../prisma/prisma.service';
-import { PdfService, isPrimaryLevel, primaryTotals, nextTermStart, primarySubjectMax } from '../pdf/pdf.service';
+import { PdfService, isPrimaryLevel, isPrimaryEnglish, primaryTotals, nextTermStart, primarySubjectMax } from '../pdf/pdf.service';
 import { AttendanceService, resolveTermRange } from '../attendance/attendance.service';
 import { suggestConduct, ConductSuggestion } from './conduct-suggestion';
 import {
@@ -1618,7 +1618,7 @@ export class ReportsService {
     });
   }
 
-  async downloadPdf(id: string, institutionId: string, userId: string, role: Role): Promise<{ buffer: Buffer; filename: string }> {
+  async downloadPdf(id: string, institutionId: string, userId: string, role: Role, englishOnly = false): Promise<{ buffer: Buffer; filename: string }> {
     const report = await this.prisma.reportCard.findFirst({
       where: { id, class: { institutionId }, status: 'PUBLISHED' },
       include: {
@@ -1631,6 +1631,9 @@ export class ReportsService {
       },
     });
     if (!report) throw new NotFoundException('Published report card not found');
+    if (englishOnly && (!isPrimaryLevel(report.class?.level) || !report.grades.some((g: any) => isPrimaryEnglish(g.subject)))) {
+      throw new NotFoundException('No primary English grades found');
+    }
     await this.ensureSecurityCode(report);
 
     if (role === Role.PARENT) {
@@ -1656,6 +1659,7 @@ export class ReportsService {
 
     const r = report as any;
     const buffer = await this.pdf.generateReportCardPdfBuffer({
+      englishOnly,
       stampDelivery: role === Role.PARENT || role === Role.STUDENT ? 'ELECTRONIC' : 'PRINT',
       directorSex,
       termRecap: await this.termRecap(r as any, institutionId),
@@ -1691,7 +1695,7 @@ export class ReportsService {
     });
 
     const studentName = (r.student.user?.name ?? r.student.admissionNumber).replace(/[^a-zA-Z0-9]/g, '-');
-    const filename = `bulletin-${studentName}-T${r.termNumber}-${r.academicYear}.pdf`;
+    const filename = `${englishOnly ? 'english-report' : 'bulletin'}-${studentName}-T${r.termNumber}-${r.academicYear}.pdf`;
     return { buffer, filename };
   }
 

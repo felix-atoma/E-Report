@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -14,12 +14,12 @@ import EmptyState from '../../../components/common/EmptyState/EmptyState';
 import { isPrimaryLevel } from '../../../utils/examKinds';
 import './MyReportCardsPage.css';
 
-async function downloadPdf(reportId, termNumber) {
-  const res = await api.get(`/reports/${reportId}/pdf-download`, { responseType: 'blob' });
+async function downloadPdf(reportId, termNumber, english = false) {
+  const res = await api.get(`/reports/${reportId}/pdf-download`, { params: english ? { english: true } : {}, responseType: 'blob' });
   const url = URL.createObjectURL(res.data);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `bulletin-T${termNumber}.pdf`;
+  a.download = `${english ? 'english-report' : 'bulletin'}-T${termNumber}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -124,6 +124,20 @@ function ReportItem({ report }) {
             >
               {downloading ? '⏳ …' : t('myReports.download')}
             </button>
+            {isPrimaryLevel(report.class?.level) && (
+              <button
+                className="student-report-item__btn student-report-item__btn--print"
+                disabled={downloading}
+                onClick={async () => {
+                  setDownloading(true);
+                  try { await downloadPdf(report.id, report.termNumber, true); }
+                  catch { toast.error(t('myReports.downloadError')); }
+                  finally { setDownloading(false); }
+                }}
+              >
+                {downloading ? '…' : 'English report'}
+              </button>
+            )}
           </div>
 
           {report.teacherComment && (

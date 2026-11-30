@@ -217,8 +217,8 @@ export class ReportsController {
   @Get(':id/pdf-download')
   @Roles(Role.ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
   @ApiOperation({ summary: 'Download bulletin as PDF — generated on-demand (no stored file required)' })
-  async downloadPdf(@Param('id') id: string, @CurrentUser() user: any, @Res() res: Response) {
-    const { buffer, filename } = await this.service.downloadPdf(id, user.institutionId, user.id, user.role);
+  async downloadPdf(@Param('id') id: string, @CurrentUser() user: any, @Query('english') english: string, @Res() res: Response) {
+    const { buffer, filename } = await this.service.downloadPdf(id, user.institutionId, user.id, user.role, english === 'true');
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="${filename}"`,

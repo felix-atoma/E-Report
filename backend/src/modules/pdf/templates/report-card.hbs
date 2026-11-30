@@ -322,7 +322,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     </div>
   </div>
 
-  <div class="prh__banner">BULLETIN DE NOTES — <span class="prh__banner-term">{{termLabel}}</span></div>
+  <div class="prh__banner">{{#if englishOnly}}ENGLISH REPORT{{else}}BULLETIN DE NOTES{{/if}} — <span class="prh__banner-term">{{termLabel}}</span></div>
 
   <table class="prh__info">
     <tbody>
@@ -352,7 +352,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         <td class="prh__lbl">Année scolaire</td><td class="prh__sep">:</td><td class="prh__val">{{#if report.academicYear}}{{report.academicYear}}{{else}}—{{/if}}</td>
       </tr>
       <tr>
-        <td class="prh__lbl">Moyenne générale</td><td class="prh__sep">:</td>
+        <td class="prh__lbl">{{#if englishOnly}}English average{{else}}Moyenne générale{{/if}}</td><td class="prh__sep">:</td>
         <td class="prh__val prh__val--strong{{#if averageFailing}} prh__val--fail{{/if}}">{{#if report.averageLabel}}{{report.averageLabel}} / {{scale.denom}}{{else}}—{{/if}}</td>
         <td class="prh__lbl">Période</td><td class="prh__sep">:</td><td class="prh__val">{{termLabel}}</td>
       </tr>
@@ -390,14 +390,14 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       </tbody>
       <tfoot>
         <tr class="pr-grades__foot">
-          <td colspan="2" class="pr-grades__foot-label">TOTAL DES POINTS</td>
-          <td>{{scale.primaryTotal}} / {{scale.primaryTotalMax}}</td>
-          <td class="pr-grades__foot-label">MOYENNE</td>
-          <td>{{scale.overallAverage}} / 10</td>
+          <td colspan="2" class="pr-grades__foot-label">{{#if englishOnly}}ENGLISH TOTAL{{else}}TOTAL DES POINTS{{/if}}</td>
+          <td>{{#if englishOnly}}{{englishTotals.total}} / {{englishTotals.max}}{{else}}{{scale.primaryTotal}} / {{scale.primaryTotalMax}}{{/if}}</td>
+          <td class="pr-grades__foot-label">{{#if englishOnly}}AVERAGE{{else}}MOYENNE{{/if}}</td>
+          <td>{{#if englishOnly}}{{englishTotals.average10}} / 10{{else}}{{scale.overallAverage}} / 10{{/if}}</td>
         </tr>
       </tfoot>
     </table>
-    {{#if primaryEnglish.length}}
+    {{#if primaryEnglish.length}}{{#unless englishOnly}}
     <div class="pr-extra">
       <div class="pr-extra__title">ANGLAIS</div>
       <table class="pr-extra__table">
@@ -417,7 +417,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       </table>
       <div class="pr-extra__hint">Hors total et moyenne</div>
     </div>
-    {{/if}}
+    {{/unless}}{{/if}}
     </div>
     {{else}}
     <table class="pr-grades">

@@ -271,20 +271,12 @@ export default function PrintReportCardPage() {
   const primaryCoefficient = (g) => isCe12 ? (ceCoef2(g) ? 2 : 1) : isCm12 ? (cmCoef2(g) ? 2 : 1) : 1;
   const subjectMax = (g) => primaryCoefficient(g) === 2 ? 20 : 10;
   const displayCoefficient = (g) => primaryCoefficient(g);
-  // L'anglais est noté à part au primaire : encadré à côté du tableau, hors total, moyenne et rang
-  // (même règle que isPrimaryEnglish() côté PDF)
-  // (catégorie « Section anglaise » dans Matières, ou nom contenant « anglais » / « english »)
+  // Les matières anglaises sont imprimées dans le PDF anglais séparé.
   const isEnglish = (g) => g.subject?.category === 'ANGLAIS' || /anglais|english/i.test(g.subject?.nameFr ?? '');
   const primaryGrades = isPrimary ? grades.filter((g) => !isEnglish(g)) : grades;
-  const englishGrades = isPrimary ? grades.filter(isEnglish) : [];
-  let englishTotal = 0;
-  let englishTotalMax = 0;
-  englishGrades.forEach((g) => {
-    const m20 = g.moyenneMatiere ?? g.score;
-    if (m20 == null) return;
-    englishTotal += (m20 * subjectMax(g)) / 20;
-    englishTotalMax += subjectMax(g);
-  });
+  const englishGrades = [];
+  const englishTotal = 0;
+  const englishTotalMax = 0;
   let primaryTotal = 0;
   let primaryTotalMax = 0;
   let primaryTotalCoefficient = 0;

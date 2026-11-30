@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -23,12 +23,12 @@ const MENTION_VARIANT = (avg) => {
   return 'danger';
 };
 
-async function downloadPdf(reportId, studentName, termNumber) {
-  const res = await api.get(`/reports/${reportId}/pdf-download`, { responseType: 'blob' });
+async function downloadPdf(reportId, studentName, termNumber, english = false) {
+  const res = await api.get(`/reports/${reportId}/pdf-download`, { params: english ? { english: true } : {}, responseType: 'blob' });
   const url = URL.createObjectURL(res.data);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `bulletin-${(studentName ?? reportId).replace(/[^a-zA-Z0-9]/g, '-')}-T${termNumber}.pdf`;
+  a.download = `${english ? 'english-report' : 'bulletin'}-${(studentName ?? reportId).replace(/[^a-zA-Z0-9]/g, '-')}-T${termNumber}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -113,6 +113,22 @@ function ReportCard({ report, feeSummary }) {
                 >
                   {downloading ? t('childReports.downloading') : t('childReports.downloadBtn')}
                 </button>
+                {isPrimaryLevel(report.class?.level) && (
+                  <button
+                    className="report-card-item__btn report-card-item__btn--print"
+                    disabled={downloading}
+                    onClick={async () => {
+                      setDownloading(true);
+                      try {
+                        await downloadPdf(report.id, report.student?.user?.name ?? report.student?.admissionNumber, report.termNumber, true);
+                      } finally {
+                        setDownloading(false);
+                      }
+                    }}
+                  >
+                    {downloading ? '…' : 'English report'}
+                  </button>
+                )}
               </div>
 
               {report.grades && report.grades.length > 0 && (

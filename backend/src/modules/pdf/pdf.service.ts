@@ -243,7 +243,10 @@ export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
     total += (moy20 * m) / 20;
     max += m;
   }
-  return { total: formatScore(Math.round(total * 100) / 100), max, multiple: count > 1 && max > 0 };
+  return {
+    total: formatScore(Math.round(total * 100) / 100), max, multiple: count > 1 && max > 0,
+    average10: max > 0 ? formatScore(Math.round((total / max) * 1000) / 100) : '—',
+  };
 }
 
 /**
@@ -714,6 +717,7 @@ export class PdfService {
     const ident = schoolIdentity(data.institution.brandingSettings, data.institution.name, data.classLevel);
     const institution = { ...data.institution, name: ident.name };
     const isPrimary = isPrimaryLevel(data.classLevel);
+    const englishOnly = !!data.englishOnly && isPrimary;
     // Les moyennes du primaire sont stockées et affichées sur 10.
     const denom = isPrimary ? 10 : 20;
     const toScale = (v: number | null | undefined) => (v == null ? null : v);
@@ -844,8 +848,11 @@ export class PdfService {
         ...report,
         conductLabel: report.conductRating ? CONDUCT_LABELS[report.conductRating] : '—',
         isPassing: (displayAverage ?? 0) >= (isPrimary ? 5 : 10),
-        rankLabel,
-        averageLabel: displayAverage != null ? fmtScaled(displayAverage) : null,
+        rankLabel: englishOnly ? null : rankLabel,
+        averageLabel: englishOnly
+          ? (englishTotals(enrichedGrades).max > 0 ? englishTotals(enrichedGrades).average10 : null)
+          : displayAverage != null ? fmtScaled(displayAverage) : null,
+        mention: englishOnly ? null : report.mention,
         hasDistinctions: !!(report.honorCouncil || report.commendations || report.warnings),
         annualIsPassing: report.annualAverage != null ? report.annualAverage >= (isPrimary ? 5 : 10) : null,
         absences,
@@ -858,8 +865,11 @@ export class PdfService {
         totalPoints: Math.round(totalPoints * 100) / 100,
       },
       // Primaire : l'anglais sort du tableau (hors total) et passe dans l'encadré à côté
-      grades: isPrimary ? enrichedGrades.filter((g) => !isPrimaryEnglish(g.subject)) : enrichedGrades,
-      primaryEnglish: isPrimary ? enrichedGrades.filter((g) => isPrimaryEnglish(g.subject)) : [],
+      grades: englishOnly
+        ? enrichedGrades.filter((g) => isPrimaryEnglish(g.subject))
+        : isPrimary ? enrichedGrades.filter((g) => !isPrimaryEnglish(g.subject)) : enrichedGrades,
+      primaryEnglish: [],
+      englishOnly,
       englishTotals: isPrimary ? englishTotals(enrichedGrades) : null,
       generatedAt: new Date().toLocaleDateString('fr-FR', {
         day: '2-digit', month: 'long', year: 'numeric',
@@ -894,13 +904,15 @@ export class PdfService {
       verifyUrl: this.verifyUrl,
       // Moyenne générale en toutes lettres (sur l'échelle du bulletin : /10 au primaire, /20 sinon)
       // En lettres à partir du chiffre imprimé (même arrondi) : 5,83 → « Cinq virgule quatre-vingt-trois »
-      averageWords: displayAverage != null ? scoreToFrench(Number(fmtScaled(displayAverage).replace(',', '.'))) : '',
+      averageWords: !englishOnly && displayAverage != null ? scoreToFrench(Number(fmtScaled(displayAverage).replace(',', '.'))) : '',
       averageDenomWords: isPrimary ? 'dix' : 'vingt',
       // Primaire : date de la rentrée suivante, pour que les parents se préparent
       nextTerm: isPrimary
         ? nextTermStart((institution as any).academicSettings, report.academicYear, report.termType, report.termNumber)
         : null,
-      averageFailing: displayAverage != null && displayAverage < (isPrimary ? 5 : 10),
+      averageFailing: englishOnly
+        ? englishTotals(enrichedGrades).max > 0 && Number(englishTotals(enrichedGrades).average10.replace(',', '.')) < 5
+        : displayAverage != null && displayAverage < (isPrimary ? 5 : 10),
       annualFailing: report.annualAverage != null && report.annualAverage < (isPrimary ? 5 : 10),
       totalPointsLabel: formatScore(Math.round(totalPoints * 100) / 100),
       lateLabel: lateHours != null ? `${lateHours} h`
@@ -912,6 +924,8 @@ export class PdfService {
 }
 
 export interface ReportCardData {
+  /** Generate a standalone English report for primary classes. */
+  englishOnly?: boolean;
   /** Electronic parent copy includes the stamp; school print copies leave its box blank. */
   stampDelivery?: 'ELECTRONIC' | 'PRINT';
   directorSex?: string | null;
