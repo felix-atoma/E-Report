@@ -868,8 +868,10 @@ export class PdfService {
       grades: englishOnly
         ? enrichedGrades.filter((g) => isPrimaryEnglish(g.subject))
         : isPrimary ? enrichedGrades.filter((g) => !isPrimaryEnglish(g.subject)) : enrichedGrades,
-      primaryEnglish: [],
       englishOnly,
+      primaryEnglish: isPrimary && !englishOnly
+        ? enrichedGrades.filter((g) => isPrimaryEnglish(g.subject))
+        : [],
       englishTotals: isPrimary ? englishTotals(enrichedGrades) : null,
       generatedAt: new Date().toLocaleDateString('fr-FR', {
         day: '2-digit', month: 'long', year: 'numeric',

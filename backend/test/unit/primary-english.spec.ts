@@ -70,12 +70,15 @@ describe('primary school — English graded separately', () => {
     } as any);
     const html = (d: ReportCardData) => (service as any).buildHtml(d) as Promise<string>;
 
-    it('CM2: keeps English out of the general bulletin and totals', async () => {
+    it('CM2: separates English from the general bulletin and totals', async () => {
       const out = await html(data('CM2'));
-      const table = out.slice(out.indexOf('<table class="pr-grades pr-grades--primary"'));
+      const tableStart = out.indexOf('<table class="pr-grades pr-grades--primary"');
+      const tableEnd = out.indexOf('</table>', tableStart) + '</table>'.length;
+      const table = out.slice(tableStart, tableEnd);
       expect(table).toContain('Français');
       expect(table).not.toContain('Anglais');
-      expect(out).not.toContain('class="pr-extra"');
+      expect(out).toContain('class="pr-extra"');
+      expect(out.slice(tableEnd)).toContain('Anglais');
       expect(table).toContain('7,00 / 10'); // le français est une matière de coefficient 1, sur 10
     });
 
