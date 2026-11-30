@@ -432,6 +432,13 @@ function ClassDetailPage() {
             >
               Appreciation du Directeur
             </Link>
+            <Link
+              to={`/teacher/classes/${id}/titulaire`}
+              className="acd__back-btn"
+              style={{ marginRight: '8px' }}
+            >
+              Saisie absences, retards et conduite
+            </Link>
             <Link to="/admin/classes" className="acd__back-btn">
               {t('classDetail.back')}
             </Link>

@@ -289,7 +289,7 @@ export default function TitulaireEntryPage() {
         title={`Saisie titulaire — ${cls?.name ?? ''}`}
         subtitle="Assiduité, conduite, observations — relecture et publication des bulletins de la classe"
         actions={
-          <button className="tit__back-btn" onClick={() => navigate(`/teacher/classes/${classId}`)}>
+          <button className="tit__back-btn" onClick={() => navigate(`${user?.role === 'ADMIN' ? '/admin' : '/teacher'}/classes/${classId}`)}>
             ← Retour à la classe
           </button>
         }

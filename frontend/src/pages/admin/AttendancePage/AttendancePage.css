@@ -1,3 +1,15 @@
+.att-entry-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  background: var(--color-primary, #1e2a78);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.att-entry-link:hover { filter: brightness(1.08); }
+
 .att-controls { margin-bottom: 1.25rem; }
 .att-controls__row { display: flex; gap: 1.25rem; flex-wrap: wrap; }
 .att-controls__field { display: flex; flex-direction: column; gap: .375rem; min-width: 200px; flex: 1; }

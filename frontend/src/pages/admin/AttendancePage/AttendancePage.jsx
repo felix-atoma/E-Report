@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import DateInput from '../../../components/common/DateInput/DateInput';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -66,7 +67,11 @@ export default function AdminAttendancePage() {
 
   return (
     <AppShell title={t('attendance.pageTitle')}>
-      <PageHeader title={t('attendance.trackTitle')} subtitle={t('attendance.trackSubtitle')} />
+      <PageHeader
+        title={t('attendance.trackTitle')}
+        subtitle={t('attendance.trackSubtitle')}
+        actions={<Link to="/teacher/attendance" className="att-entry-link">Saisir les absences et retards</Link>}
+      />
 
       <Card className="att-controls">
         <div className="att-controls__row">
