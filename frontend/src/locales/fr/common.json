@@ -1,10 +1,16 @@
 {
   "appName": "E-Report",
+  "titulaireReview": {
+    "subtitle": "Vérifiez les absences, la conduite et les bulletins de chaque classe, puis publiez-les.",
+    "empty": "Aucune classe trouvée.",
+    "open": "Vérifier et publier"
+  },
 
   "nav": {
     "dashboard":      "Tableau de bord",
     "users":          "Utilisateurs",
     "classes":        "Classes",
+    "titulaireReview": "Vérification et publication",
     "students":       "Élèves",
     "subjects":       "Matières",
     "reports":        "Bulletins",

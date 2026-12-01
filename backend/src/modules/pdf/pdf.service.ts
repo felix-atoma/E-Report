@@ -918,7 +918,7 @@ export class PdfService {
       annualFailing: report.annualAverage != null && report.annualAverage < (isPrimary ? 5 : 10),
       totalPointsLabel: formatScore(Math.round(totalPoints * 100) / 100),
       lateLabel: lateHours != null ? `${lateHours} h`
-        : report.attendanceLate != null ? String(report.attendanceLate) : '—',
+        : report.attendanceLate != null ? String(report.attendanceLate) : '0 h',
     };
 
     return this.loadTemplate()(ctx);

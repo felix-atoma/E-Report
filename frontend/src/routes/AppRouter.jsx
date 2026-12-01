@@ -32,6 +32,7 @@ const AdminAttendancePage    = lazy(() => import('../pages/admin/AttendancePage/
 const SchoolDocumentsPage    = lazy(() => import('../pages/admin/SchoolDocumentsPage/SchoolDocumentsPage'));
 const UsersPage              = lazy(() => import('../pages/admin/UsersPage/UsersPage'));
 const ClassesPage            = lazy(() => import('../pages/admin/ClassesPage/ClassesPage'));
+const TitulaireClassesPage   = lazy(() => import('../pages/admin/TitulaireClassesPage/TitulaireClassesPage'));
 const AdminClassDetailPage   = lazy(() => import('../pages/admin/ClassDetailPage/ClassDetailPage'));
 const AdminFichesPage        = lazy(() => import('../pages/admin/AdminFichesPage/AdminFichesPage'));
 const AdminCardsPage         = lazy(() => import('../pages/admin/AdminCardsPage/AdminCardsPage'));
@@ -178,6 +179,7 @@ function AppRouter() {
         <Route path="/admin"               element={<ProtectedRoute roles={['ADMIN']}><AdminDashboardPage /></ProtectedRoute>} />
         <Route path="/admin/users"         element={<ProtectedRoute roles={['ADMIN']}><UsersPage /></ProtectedRoute>} />
         <Route path="/admin/classes"       element={<ProtectedRoute roles={['ADMIN']}><ClassesPage /></ProtectedRoute>} />
+        <Route path="/admin/titulaire"     element={<ProtectedRoute roles={['ADMIN']}><TitulaireClassesPage /></ProtectedRoute>} />
         <Route path="/admin/parents"    element={<ProtectedRoute roles={['ADMIN']}><ParentContactsPage /></ProtectedRoute>} />
         <Route path="/bursar/parents"   element={<ProtectedRoute roles={['BURSAR']}><ParentContactsPage /></ProtectedRoute>} />
         <Route path="/admin/cartes"     element={<ProtectedRoute roles={['ADMIN']}><AdminCardsPage /></ProtectedRoute>} />

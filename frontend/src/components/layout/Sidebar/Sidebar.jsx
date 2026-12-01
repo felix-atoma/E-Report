@@ -19,6 +19,7 @@ const NAV = {
     { divider: true,              sectionKey: 'section.school' },
     { to: '/admin/users',         icon: 'users',     labelKey: 'nav.users' },
     { to: '/admin/classes',       icon: 'school',    labelKey: 'nav.classes' },
+    { to: '/admin/titulaire',     icon: 'clipboard', labelKey: 'nav.titulaireReview' },
     { to: '/admin/students',      icon: 'backpack',  labelKey: 'nav.students' },
     { to: '/admin/parents',       icon: 'users',     labelKey: 'nav.parentContacts' },
     { to: '/admin/cartes',        icon: 'users',     labelKey: 'nav.studentCards' },

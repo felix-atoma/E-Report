@@ -1,10 +1,16 @@
 {
   "appName": "E-Report",
+  "titulaireReview": {
+    "subtitle": "Review class attendance, conduct and report cards, then publish them.",
+    "empty": "No classes found.",
+    "open": "Review and publish"
+  },
 
   "nav": {
     "dashboard":      "Dashboard",
     "users":          "Users",
     "classes":        "Classes",
+    "titulaireReview": "Class review & publishing",
     "students":       "Students",
     "subjects":       "Subjects",
     "reports":        "Report Cards",

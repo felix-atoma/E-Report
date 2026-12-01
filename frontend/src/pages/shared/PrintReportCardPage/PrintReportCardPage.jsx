@@ -647,7 +647,7 @@ export default function PrintReportCardPage() {
               </div>
               <div className="pr-results__cell">
                 <label>Abs. non justifiées</label>
-                <strong>{report.attendanceAbsent != null ? `${report.attendanceAbsent} j` : '—'}</strong>
+                <strong>{report.attendanceAbsent != null ? `${report.attendanceAbsent} j` : '0 h'}</strong>
               </div>
               <div className="pr-results__cell">
                 <label>Abs. justifiées</label>
@@ -658,7 +658,7 @@ export default function PrintReportCardPage() {
                 <strong>
                   {report.attendanceLateMinutes != null
                     ? `${fmtHours(report.attendanceLateMinutes)} h`
-                    : report.attendanceLate != null ? report.attendanceLate : '—'}
+                    : report.attendanceLate != null ? report.attendanceLate : '0 h'}
                 </strong>
               </div>
               {report.honorCouncil && (
