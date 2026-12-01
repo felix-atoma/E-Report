@@ -10,6 +10,8 @@ describe('primary school — English graded separately', () => {
     expect(isPrimaryEnglish({ nameFr: 'English' })).toBe(true);
     expect(isPrimaryEnglish({ nameFr: 'Français' })).toBe(false);
     expect(isPrimaryEnglish(null)).toBe(false);
+    expect(isPrimaryEnglish({ nameFr: 'Grammaire', nameEn: 'English Grammar', category: 'LANGUES' })).toBe(true);
+    expect(isPrimaryEnglish({ nameFr: 'Français', nameEn: 'French', category: 'ANGLAIS' })).toBe(false);
     // Section anglaise choisie dans Matières : Reading Comprehension, Dictation…
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'ANGLAIS' })).toBe(true);
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'LANGUES' })).toBe(false);
@@ -88,15 +90,18 @@ describe('primary school — English graded separately', () => {
         grade('Français', 14),
         grade('English Grammar', 16),
         { ...grade('Reading Comprehension', 12), subject: { nameFr: 'Reading Comprehension', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'English Grammar', maxScore: 20, category: 'LANGUES' } },
+        { ...grade('Français', 19), subject: { nameFr: 'Français', nameEn: 'French', maxScore: 20, category: 'ANGLAIS' } },
       ];
       d.englishOnly = true;
       const out = await html(d);
       expect(out).toContain('ENGLISH REPORT');
       expect(out).toContain('English Grammar');
       expect(out).toContain('Reading Comprehension');
+      expect(out).not.toContain('Grammaire');
       expect(out).not.toContain('Français');
-      expect(out).toContain('14,00 / 20');
-      expect(out).toContain('7,00 / 10');
+      expect(out).toContain('21,50 / 30');
+      expect(out).toContain('7,17 / 10');
     });
 
     it('secondary school: English stays a normal subject in the table', async () => {

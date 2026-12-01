@@ -200,7 +200,7 @@ export function isPrimaryTextStudy(subject: { nameFr?: string | null } | null | 
   return /[ée]tude\s+de\s+texte/i.test(subject?.nameFr ?? '');
 }
 
-export function primarySubjectMaxForSubject(subject: { maxScore?: number | null; nameFr?: string | null } | null | undefined, level?: string | null): number {
+export function primarySubjectMaxForSubject(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
   return primarySubjectCoefficient(subject, level) === 2 ? 20 : 10;
 }
 
@@ -210,7 +210,7 @@ export function isCmSubjectWithCoef2(subject: { nameFr?: string | null } | null 
 }
 
 /** Coefficients and mark scales used by every primary workflow. */
-export function primarySubjectCoefficient(subject: { maxScore?: number | null; nameFr?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
+export function primarySubjectCoefficient(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
   if (isPrimaryEnglish(subject)) return 1;
   const lvl = (level ?? '').replace(/\s/g, '').toUpperCase();
   if (/^(CI|CP1?|CP2?)$/.test(lvl)) return 1;
@@ -223,10 +223,16 @@ export function primarySubjectCoefficient(subject: { maxScore?: number | null; n
  * Primaire : l'anglais est une discipline notée à part — encadré à côté du tableau des notes,
  * sans compter dans le total des points, la moyenne ni le rang.
  */
-export function isPrimaryEnglish(subject: { nameFr?: string | null; category?: string | null } | null | undefined): boolean {
+export function isPrimaryEnglish(subject: { nameFr?: string | null; nameEn?: string | null; category?: string | null } | null | undefined): boolean {
   // Catégorie « Section anglaise » choisie dans Matières (English Grammar, Reading Comprehension,
-  // Dictation…), ou nom contenant « anglais » / « english »
-  return subject?.category === 'ANGLAIS' || /anglais|english/i.test(subject?.nameFr ?? '');
+  // Dictation…), ou nom contenant « anglais » / « english ». Explicit French names override a
+  // stale/mistaken category so French subjects cannot leak into the English-only report.
+  const normalize = (value: string | null | undefined) => (value ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const nameFr = normalize(subject?.nameFr);
+  const nameEn = normalize(subject?.nameEn);
+  if (/\bfrancais\b/.test(nameFr) || /\bfrench\b/.test(nameEn)) return false;
+  return subject?.category?.trim().toUpperCase() === 'ANGLAIS' || /anglais|english/i.test(`${nameFr} ${nameEn}`);
 }
 
 /** Total de la partie anglaise du primaire (affiché dans son encadré quand elle a plusieurs matières). */
@@ -254,7 +260,7 @@ export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
  * maximum possible de la matière. Moyenne sur 10 = points obtenus ÷ maximum pondéré × 10.
  * Matières non notées ignorées.
  */
-export function primaryTotals(grades: Array<{ moyenneMatiere?: number | null; score?: number | null; coefficient?: number | null; subject?: { maxScore?: number | null; nameFr?: string | null; category?: string | null } | null }>, level?: string | null) {
+export function primaryTotals(grades: Array<{ moyenneMatiere?: number | null; score?: number | null; coefficient?: number | null; subject?: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; category?: string | null } | null }>, level?: string | null) {
   let total = 0;
   let max = 0;
   let totalCoefficient = 0;
@@ -736,6 +742,7 @@ export class PdfService {
       const moy = g.moyenneMatiere ?? g.score;
       return {
         ...g,
+        subjectName: englishOnly && g.subject?.nameEn ? g.subject.nameEn : g.subject?.nameFr,
         coefficient: isPrimary ? primarySubjectCoefficient(g.subject, data.classLevel) : g.coefficient,
         moyInterros,
         // Primaire : la moyenne de chaque matière est la moitié de son barème (10 / 20 une fois ramenée sur 20)
@@ -1001,7 +1008,7 @@ export interface ReportCardData {
     teacherName: string | null;
     ficheSignedAt: Date | null;
     signatureData: string | null;
-    subject: { nameFr: string; passMark: number; maxScore?: number | null; category?: string | null };
+    subject: { nameFr: string; nameEn?: string | null; passMark: number; maxScore?: number | null; category?: string | null };
   }>;
   institution: {
     name: string;
