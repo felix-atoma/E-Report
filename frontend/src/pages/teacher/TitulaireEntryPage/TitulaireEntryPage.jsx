@@ -39,6 +39,8 @@ const sameValue = (a, b) => parseNum(a) === parseNum(b);
 // Absences / retards : remplis automatiquement depuis les appels des professeurs, modifiables
 // par le titulaire. Valeur affichée = sa correction si elle existe, sinon le calcul des appels.
 const ATT_FIELDS = [
+  { key: 'attendanceDays',        label: 'Jours avec appel',   auto: (a) => String(a.attendanceDays) },
+  { key: 'attendancePresent',     label: 'Présences (j)',      auto: (a) => String(a.presentDays) },
   { key: 'attendanceAbsent',      label: 'Abs. non just. (j)', auto: (a) => String(a.absentDays) },
   { key: 'attendanceExcused',     label: 'Abs. just. (j)',     auto: (a) => String(a.excusedDays) },
   { key: 'attendanceLate',        label: 'Retards (nb)',       auto: (a) => String(a.lateCount) },
@@ -169,8 +171,8 @@ export default function TitulaireEntryPage() {
     setEntries((prev) => ({
       ...prev,
       [studentId]: {
-        attendanceDays:      rc?.attendanceDays      != null ? String(rc.attendanceDays)      : '',
-        attendancePresent:   rc?.attendancePresent   != null ? String(rc.attendancePresent)   : '',
+        attendanceDays:      rc?.attendanceDays      != null ? String(rc.attendanceDays)      : undefined,
+        attendancePresent:   rc?.attendancePresent   != null ? String(rc.attendancePresent)   : undefined,
         // Absences / retards : valeur enregistrée sur le bulletin, sinon (undefined) le calcul des appels
         attendanceAbsent:       rc?.attendanceAbsent       != null ? String(rc.attendanceAbsent)       : undefined,
         attendanceExcused:      rc?.attendanceExcused      != null ? String(rc.attendanceExcused)      : undefined,
@@ -202,8 +204,6 @@ export default function TitulaireEntryPage() {
           const e = entries[studentId] ?? {};
           return {
             studentId,
-            attendanceDays:     e.attendanceDays     !== '' && e.attendanceDays     != null ? Number(e.attendanceDays)     : undefined,
-            attendancePresent:  e.attendancePresent  !== '' && e.attendancePresent  != null ? Number(e.attendancePresent)  : undefined,
             ...attendancePayload(studentId, e),
             attendanceAbsentHours: e.attendanceAbsentHours !== '' && e.attendanceAbsentHours != null ? Number(e.attendanceAbsentHours) : undefined,
             attendanceExcluded: e.attendanceExcluded !== '' && e.attendanceExcluded != null ? Number(e.attendanceExcluded) : undefined,
@@ -385,11 +385,9 @@ export default function TitulaireEntryPage() {
             <thead>
               <tr>
                 <th className="tit__th tit__th--name">Élève</th>
-                <th className="tit__th">Jours</th>
-                <th className="tit__th">Présents</th>
-                {ATT_FIELDS.slice(0, 2).map((f) => <th key={f.key} className="tit__th">{f.label}</th>)}
+                {ATT_FIELDS.slice(0, 4).map((f) => <th key={f.key} className="tit__th">{f.label}</th>)}
                 <th className="tit__th">H. Absence</th>
-                {ATT_FIELDS.slice(2).map((f) => <th key={f.key} className="tit__th">{f.label}</th>)}
+                {ATT_FIELDS.slice(4).map((f) => <th key={f.key} className="tit__th">{f.label}</th>)}
                 <th className="tit__th">Exclusions</th>
                 <th className="tit__th">Avert.</th>
                 <th className="tit__th">Fél.</th>
@@ -415,17 +413,11 @@ export default function TitulaireEntryPage() {
                       </div>
                       {!rc && <span className="tit__new-badge">Nouveau</span>}
                     </td>
-                    <td className="tit__td">
-                      <SmallInput value={e.attendanceDays} onChange={(v) => setField(studentId, 'attendanceDays', v)} />
-                    </td>
-                    <td className="tit__td">
-                      <SmallInput value={e.attendancePresent} onChange={(v) => setField(studentId, 'attendancePresent', v)} />
-                    </td>
-                    {ATT_FIELDS.slice(0, 2).map((f) => attCell(studentId, e, auto, f))}
+                    {ATT_FIELDS.slice(0, 4).map((f) => attCell(studentId, e, auto, f))}
                     <td className="tit__td">
                       <SmallInput value={e.attendanceAbsentHours} onChange={(v) => setField(studentId, 'attendanceAbsentHours', v)} />
                     </td>
-                    {ATT_FIELDS.slice(2).map((f) => attCell(studentId, e, auto, f))}
+                    {ATT_FIELDS.slice(4).map((f) => attCell(studentId, e, auto, f))}
                     <td className="tit__td">
                       <SmallInput value={e.attendanceExcluded} onChange={(v) => setField(studentId, 'attendanceExcluded', v)} />
                     </td>

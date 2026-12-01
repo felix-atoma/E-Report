@@ -186,6 +186,7 @@ function AppRouter() {
         <Route path="/admin/signature-directeur" element={<ProtectedRoute roles={['ADMIN']}><DirectorSignaturePage /></ProtectedRoute>} />
         <Route path="/admin/fiches"     element={<ProtectedRoute roles={['ADMIN']}><AdminFichesPage /></ProtectedRoute>} />
         <Route path="/admin/classes/:classId/fiches/print" element={<ProtectedRoute roles={['ADMIN']}><ClassFichesPrintPage /></ProtectedRoute>} />
+        <Route path="/admin/classes/:classId/titulaire" element={<ProtectedRoute roles={['ADMIN']}><TitulaireEntryPage /></ProtectedRoute>} />
         <Route path="/admin/classes/:id"  element={<ProtectedRoute roles={['ADMIN']}><AdminClassDetailPage /></ProtectedRoute>} />
         <Route path="/admin/students"      element={<ProtectedRoute roles={['ADMIN']}><StudentsPage /></ProtectedRoute>} />
         <Route path="/admin/students/:id"  element={<ProtectedRoute roles={['ADMIN']}><AdminStudentProfilePage /></ProtectedRoute>} />

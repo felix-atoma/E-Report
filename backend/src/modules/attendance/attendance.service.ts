@@ -5,6 +5,8 @@ import { Role } from '../../common/enums/role.enum';
 
 export interface TermAttendance {
   studentId: string;
+  attendanceDays: number;
+  presentDays: number;
   absentDays: number;   // jours avec au moins une absence non justifiée
   excusedDays: number;  // jours d'absence entièrement justifiés
   lateCount: number;
@@ -164,7 +166,7 @@ export class AttendanceService {
     for (const r of records) {
       let stats = result.get(r.studentId);
       if (!stats) {
-        stats = { studentId: r.studentId, absentDays: 0, excusedDays: 0, lateCount: 0, lateMinutes: 0 };
+        stats = { studentId: r.studentId, attendanceDays: 0, presentDays: 0, absentDays: 0, excusedDays: 0, lateCount: 0, lateMinutes: 0 };
         result.set(r.studentId, stats);
       }
       if (r.status === 'LATE') {
@@ -180,9 +182,11 @@ export class AttendanceService {
 
     for (const [studentId, byDay] of days) {
       const stats = result.get(studentId)!;
+      stats.attendanceDays = byDay.size;
       for (const statuses of byDay.values()) {
         // Une seule absence non justifiée dans la journée → journée non justifiée
         if (statuses.has('ABSENT')) stats.absentDays++;
+        else if (statuses.has('PRESENT') || statuses.has('LATE')) stats.presentDays++;
         else if (statuses.has('EXCUSED')) stats.excusedDays++;
       }
     }

@@ -39,7 +39,7 @@ describe('computeTermAttendance', () => {
     };
     const service = new AttendanceService(prisma);
     const map = await service.computeTermAttendance('c1', '2025-2026', 'TRIMESTRE', 1, 'inst');
-    expect(map.get('a')).toEqual({ studentId: 'a', absentDays: 2, excusedDays: 1, lateCount: 2, lateMinutes: 90 });
-    expect(map.get('b')).toEqual({ studentId: 'b', absentDays: 0, excusedDays: 0, lateCount: 0, lateMinutes: 0 });
+    expect(map.get('a')).toEqual({ studentId: 'a', attendanceDays: 5, presentDays: 2, absentDays: 2, excusedDays: 1, lateCount: 2, lateMinutes: 90 });
+    expect(map.get('b')).toEqual({ studentId: 'b', attendanceDays: 1, presentDays: 1, absentDays: 0, excusedDays: 0, lateCount: 0, lateMinutes: 0 });
   });
 });

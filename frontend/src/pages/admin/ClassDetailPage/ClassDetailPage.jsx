@@ -433,7 +433,7 @@ function ClassDetailPage() {
               Appreciation du Directeur
             </Link>
             <Link
-              to={`/teacher/classes/${id}/titulaire`}
+              to={`/admin/classes/${id}/titulaire`}
               className="acd__back-btn"
               style={{ marginRight: '8px' }}
             >

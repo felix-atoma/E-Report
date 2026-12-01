@@ -180,6 +180,8 @@ export default function AttendancePage() {
     mutationFn: (payload) => attendanceService.bulkUpsert(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['attendance', selectedClassId] });
+      qc.invalidateQueries({ queryKey: ['attendance-term-summary', selectedClassId] });
+      qc.invalidateQueries({ queryKey: ['reports', selectedClassId] });
       toast.success('Présences enregistrées');
     },
     onError: async (err, payload) => {

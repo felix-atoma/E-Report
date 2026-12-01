@@ -17,17 +17,23 @@ export default function TitulaireClassesPage() {
 
   return (
     <AppShell title={t('nav.titulaireReview')}>
-      <PageHeader title={t('nav.titulaireReview')} subtitle={t('titulaireReview.subtitle')} />
+      <PageHeader
+        title={t('nav.titulaireReview')}
+        subtitle="Choisissez une classe pour saisir les absences et retards, vérifier la conduite, compléter les observations et gérer les bulletins."
+      />
       {classes.length === 0 ? (
         <p>{t('titulaireReview.empty')}</p>
       ) : (
         <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
           {classes.map((cls) => (
-            <article key={cls.id} style={{ padding: '1rem', border: '1px solid #e5e7eb', borderRadius: '0.75rem' }}>
-              <h2>{cls.name}</h2>
-              <p>{[cls.level, cls.academicYear, cls.teacher?.name].filter(Boolean).join(' · ')}</p>
-              <Link to={`/teacher/classes/${cls.id}/titulaire`}>
-                {t('titulaireReview.open')}
+            <article key={cls.id} style={{ padding: '1rem', border: '1px solid #e5e7eb', borderRadius: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
+              <h2 style={{ margin: 0 }}>{cls.name}</h2>
+              <p style={{ margin: 0, flex: 1 }}>{[cls.level, cls.academicYear, cls.teacher?.name].filter(Boolean).join(' · ')}</p>
+              <Link
+                to={`/admin/classes/${cls.id}/titulaire`}
+                style={{ display: 'inline-flex', alignItems: 'center', padding: '0.65rem 0.9rem', background: '#1d4ed8', color: '#fff', borderRadius: '0.5rem', fontWeight: 600, textDecoration: 'none', marginTop: '0.5rem' }}
+              >
+                Ouvrir les fonctions titulaire →
               </Link>
             </article>
           ))}

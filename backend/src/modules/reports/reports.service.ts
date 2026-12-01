@@ -801,9 +801,9 @@ export class ReportsService {
    */
   private async autoAttendanceFill(
     report: { studentId: string; classId: string; academicYear: string; termType: any; termNumber: number;
-      attendanceAbsent?: number | null; attendanceExcused?: number | null; attendanceLate?: number | null; attendanceLateMinutes?: number | null },
+      attendanceDays?: number | null; attendancePresent?: number | null; attendanceAbsent?: number | null; attendanceExcused?: number | null; attendanceLate?: number | null; attendanceLateMinutes?: number | null },
     institutionId: string,
-    classAttendance?: Map<string, { absentDays: number; excusedDays: number; lateCount: number; lateMinutes: number }>,
+    classAttendance?: Map<string, { attendanceDays: number; presentDays: number; absentDays: number; excusedDays: number; lateCount: number; lateMinutes: number }>,
   ) {
     const map = classAttendance ?? await this.attendance.computeTermAttendance(
       report.classId, report.academicYear, String(report.termType ?? 'TRIMESTRE'), report.termNumber, institutionId,
@@ -813,13 +813,14 @@ export class ReportsService {
 
   /** Même calcul, à partir des appels déjà chargés : remplit les clés de `current` qui valent null. */
   private autoAttendanceFillSync(
-    map: Map<string, { absentDays: number; excusedDays: number; lateCount: number; lateMinutes: number }>,
+    map: Map<string, { attendanceDays: number; presentDays: number; absentDays: number; excusedDays: number; lateCount: number; lateMinutes: number }>,
     studentId: string,
-    current: { attendanceAbsent?: number | null; attendanceExcused?: number | null; attendanceLate?: number | null; attendanceLateMinutes?: number | null },
+    current: { attendanceDays?: number | null; attendancePresent?: number | null; attendanceAbsent?: number | null; attendanceExcused?: number | null; attendanceLate?: number | null; attendanceLateMinutes?: number | null },
   ) {
     if (!map.size) return {};
-    const att = map.get(studentId) ?? { absentDays: 0, excusedDays: 0, lateCount: 0, lateMinutes: 0 };
+    const att = map.get(studentId) ?? { attendanceDays: 0, presentDays: 0, absentDays: 0, excusedDays: 0, lateCount: 0, lateMinutes: 0 };
     const auto = {
+      attendanceDays: att.attendanceDays, attendancePresent: att.presentDays,
       attendanceAbsent: att.absentDays, attendanceExcused: att.excusedDays,
       attendanceLate: att.lateCount, attendanceLateMinutes: att.lateMinutes,
     };
@@ -866,7 +867,7 @@ export class ReportsService {
 
         // Absences / retards : seules les clés envoyées sont modifiées
         const att: Record<string, number | null> = {};
-        for (const k of ['attendanceAbsent', 'attendanceExcused', 'attendanceLate', 'attendanceLateMinutes'] as const) {
+        for (const k of ['attendanceDays', 'attendancePresent', 'attendanceAbsent', 'attendanceExcused', 'attendanceLate', 'attendanceLateMinutes'] as const) {
           if (entry[k] !== undefined) att[k] = entry[k] ?? null;
         }
         const autoFill = publishedIds.has(studentId) ? this.autoAttendanceFillSync(classAttendance, studentId, att) : {};
