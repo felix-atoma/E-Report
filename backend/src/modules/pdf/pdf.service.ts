@@ -742,7 +742,7 @@ export class PdfService {
       const moy = g.moyenneMatiere ?? g.score;
       return {
         ...g,
-        subjectName: englishOnly && g.subject?.nameEn ? g.subject.nameEn : g.subject?.nameFr,
+        subjectName: g.subject?.nameFr,
         coefficient: isPrimary ? primarySubjectCoefficient(g.subject, data.classLevel) : g.coefficient,
         moyInterros,
         // Primaire : la moyenne de chaque matière est la moitié de son barème (10 / 20 une fois ramenée sur 20)

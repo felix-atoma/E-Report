@@ -88,20 +88,27 @@ describe('primary school — English graded separately', () => {
       const d: any = data('CM2');
       d.grades = [
         grade('Français', 14),
-        grade('English Grammar', 16),
-        { ...grade('Reading Comprehension', 12), subject: { nameFr: 'Reading Comprehension', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'English Grammar', maxScore: 20, category: 'LANGUES' } },
+        { ...grade('Reading Comprehension', 12), subject: { nameFr: 'Reading Comprehension', nameEn: 'Compréhension de lecture', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('English Oral', 13), subject: { nameFr: 'English Oral', nameEn: 'Anglais oral', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('English Writing', 14), subject: { nameFr: 'English Writing', nameEn: 'Expression écrite anglaise', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Grammar', 15), subject: { nameFr: 'Grammar', nameEn: 'Grammaire', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'Grammaire', maxScore: 20, category: 'LANGUES' } },
         { ...grade('Français', 19), subject: { nameFr: 'Français', nameEn: 'French', maxScore: 20, category: 'ANGLAIS' } },
       ];
       d.englishOnly = true;
       const out = await html(d);
       expect(out).toContain('ENGLISH REPORT');
-      expect(out).toContain('English Grammar');
       expect(out).toContain('Reading Comprehension');
+      expect(out).toContain('English Oral');
+      expect(out).toContain('English Writing');
+      expect(out).toContain('Grammar');
+      expect(out).not.toContain('Compréhension de lecture');
+      expect(out).not.toContain('Anglais oral');
+      expect(out).not.toContain('Expression écrite anglaise');
       expect(out).not.toContain('Grammaire');
       expect(out).not.toContain('Français');
-      expect(out).toContain('21,50 / 30');
-      expect(out).toContain('7,17 / 10');
+      expect(out).toContain('27,00 / 40');
+      expect(out).toContain('6,75 / 10');
     });
 
     it('secondary school: English stays a normal subject in the table', async () => {
