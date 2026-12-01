@@ -235,6 +235,18 @@ export function isPrimaryEnglish(subject: { nameFr?: string | null; nameEn?: str
   return subject?.category?.trim().toUpperCase() === 'ANGLAIS' || /anglais|english/i.test(`${nameFr} ${nameEn}`);
 }
 
+/** Prefer the English catalogue label on the standalone primary English bulletin. */
+function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: string | null }): string | null | undefined {
+  const isEnglishLabel = (value: string | null | undefined) => {
+    const normalized = (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /\b(reading|comprehension|grammar|writing|dictation|spelling|oral|english)\b/i.test(normalized) &&
+      !/\b(french|francais|anglais|grammaire|dictee|expression|orthographe|lecture)\b/i.test(normalized);
+  };
+  if (isEnglishLabel(subject.nameFr)) return subject.nameFr;
+  if (isEnglishLabel(subject.nameEn)) return subject.nameEn;
+  return subject.nameFr;
+}
+
 /** Total de la partie anglaise du primaire (affiché dans son encadré quand elle a plusieurs matières). */
 export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
   let total = 0;
@@ -742,7 +754,9 @@ export class PdfService {
       const moy = g.moyenneMatiere ?? g.score;
       return {
         ...g,
-        subjectName: g.subject?.nameFr,
+        subjectName: englishOnly && isPrimaryEnglish(g.subject)
+          ? primaryEnglishSubjectLabel(g.subject ?? {})
+          : g.subject?.nameFr,
         coefficient: isPrimary ? primarySubjectCoefficient(g.subject, data.classLevel) : g.coefficient,
         moyInterros,
         // Primaire : la moyenne de chaque matière est la moitié de son barème (10 / 20 une fois ramenée sur 20)
