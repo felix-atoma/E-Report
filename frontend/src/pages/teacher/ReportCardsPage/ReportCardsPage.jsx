@@ -272,7 +272,7 @@ function ReportCardsPage() {
           <Link to={`/reports/${r.id}/statistiques`}>
             <Button size="sm" variant="ghost">📊 Stats</Button>
           </Link>
-          {(r.status === 'REVIEW' || r.status === 'PUBLISHED') && (
+          {!englishReportMode && (r.status === 'REVIEW' || r.status === 'PUBLISHED') && (
             <Link to={`/reports/${r.id}/print`} target="_blank" rel="noreferrer">
               <Button size="sm" variant="ghost">{t('reportCardsFull.printBtn')}</Button>
             </Link>
@@ -290,7 +290,7 @@ function ReportCardsPage() {
               onClick={async () => {
                 setDownloadingId(r.id);
                 try {
-                  await downloadReportPdf(r.id);
+                  await downloadReportPdf(r.id, englishReportMode);
                 } catch {
                   toast.error(t('reportCardsFull.toast.downloadError'));
                 } finally {
@@ -298,10 +298,12 @@ function ReportCardsPage() {
                 }
               }}
             >
-              {downloadingId === r.id ? t('reportCardsFull.downloading') : t('reportCardsFull.pdfBtn')}
+              {downloadingId === r.id
+                ? t('reportCardsFull.downloading')
+                : englishReportMode ? 'Bulletin anglais PDF' : t('reportCardsFull.pdfBtn')}
             </Button>
           )}
-          {r.status === 'PUBLISHED' && isPrimaryLevel(r.class?.level) && (
+          {!englishReportMode && r.status === 'PUBLISHED' && isPrimaryLevel(r.class?.level) && (
             <Button
               size="sm"
               variant="ghost"
