@@ -197,7 +197,7 @@
    GRADES TABLE — flex:1 so it fills remaining vertical space
    ════════════════════════════════════════════════════════════════════ */
 .pr-grades-wrap {
-  flex: 1 0 auto;
+  flex: 1 1 0;
   min-height: 0;
   overflow: visible;
   margin-bottom: 4px;

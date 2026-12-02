@@ -143,27 +143,48 @@ export default function PrintReportCardPage() {
     enabled: !!report?.classId && !!report?.academicYear && !!report?.termNumber,
   });
 
-  // Une seule page A4 : si le contenu dépasse la feuille (beaucoup de matières, longues
-  // observations), on le réduit (transform: scale) juste assez pour qu'il tienne.
-  // On mesure la hauteur naturelle du contenu en le laissant grandir le temps de la mesure.
+  // Reduce the content only as much as needed to prevent overflow on the A4 page.
   const fitRef = useRef(null);
   const [fit, setFit] = useState(1);
   useLayoutEffect(() => {
     const el = fitRef.current;
     if (!el) return undefined;
     const measure = () => {
-      el.style.setProperty('--fit', '1');
-      const available = el.clientHeight;
-      el.style.height = 'auto';
-      const content = el.offsetHeight;
-      el.style.height = '';
-      const next = content > available ? Math.max(0.5, Math.floor((available / content) * 100) / 100) : 1;
+      const page = el.parentElement;
+      if (!page?.clientWidth || !page.clientHeight) return;
+      const availableWidth = page.clientWidth;
+      const availableHeight = page.clientHeight;
+      let next = 1;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        el.style.setProperty('--fit', String(next));
+        const overflowScale = Math.min(
+          1,
+          el.clientWidth / Math.max(el.scrollWidth, 1),
+          el.clientHeight / Math.max(el.scrollHeight, 1),
+        );
+        if (overflowScale >= 0.9999) break;
+        next = Math.max(0.001, Math.floor(next * overflowScale * 0.995 * 10000) / 10000);
+      }
       el.style.setProperty('--fit', String(next));
-      setFit(next);
+      setFit((current) => current === next ? current : next);
     };
     measure();
-    document.fonts?.ready?.then(measure).catch(() => {});
-    return undefined;
+    let cancelled = false;
+    document.fonts?.ready?.then(() => { if (!cancelled) measure(); }).catch(() => {});
+    const images = Array.from(el.querySelectorAll('img'));
+    images.forEach((image) => {
+      image.addEventListener('load', measure);
+      image.addEventListener('error', measure);
+    });
+    window.addEventListener('beforeprint', measure);
+    return () => {
+      cancelled = true;
+      images.forEach((image) => {
+        image.removeEventListener('load', measure);
+        image.removeEventListener('error', measure);
+      });
+      window.removeEventListener('beforeprint', measure);
+    };
   });
 
   // QR code de vérification — même contenu que sur le PDF (le code de sécurité du bulletin)

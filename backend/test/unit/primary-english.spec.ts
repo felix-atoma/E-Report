@@ -135,7 +135,10 @@ describe('primary school — English graded separately', () => {
       expect(out).not.toContain('MCM');
       expect(out).not.toContain('Français');
       expect(out).toContain('34,50 / 50');
-      expect(out).toContain('6,90 / 10');
+      expect(out).toContain('13,80 / 20');
+      expect(out).toContain('English average');
+      expect(out).toContain('13,80<span class="pr-val-denom"> / 20</span>');
+      expect(out).not.toContain('6,90 / 10');
     });
 
     it('marks an unpublished English bulletin as a preview', async () => {
@@ -147,6 +150,20 @@ describe('primary school — English graded separately', () => {
       const out = await html(d);
 
       expect(out).toContain('UNPUBLISHED PREVIEW — ENGLISH REPORT');
+    });
+
+    it('uses 10/20 as the passing threshold for the English average', async () => {
+      const d: any = data('CM2');
+      d.grades = [grade('Reading Comprehension', 7, {
+        subject: { nameFr: 'Reading Comprehension', maxScore: 20, category: 'ANGLAIS' },
+      })];
+      d.englishOnly = true;
+
+      const out = await html(d);
+
+      expect(out).toContain('7,00 / 20');
+      expect(out).toContain('prh__val--fail">7,00 / 20</td>');
+      expect(out).toContain('pr-val--fail">7,00<span class="pr-val-denom"> / 20</span>');
     });
 
     it('secondary school: English stays a normal subject in the table', async () => {
