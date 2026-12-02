@@ -208,6 +208,7 @@ function EditReportCardPage() {
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [dirty, setDirty]                 = useState(false);
   const [aiLoading, setAiLoading]         = useState(false);
+  const [englishPdfLoading, setEnglishPdfLoading] = useState(false);
 
   const { data: report, isLoading: loadingReport } = useQuery({
     queryKey: ['report', id],
@@ -370,6 +371,30 @@ function EditReportCardPage() {
               >
                 🖨️ Imprimer / PDF
               </Link>
+            )}
+            {locked && isPrimaryLevel(report.class?.level) && (
+              <Button
+                variant="ghost"
+                disabled={englishPdfLoading}
+                onClick={async () => {
+                  setEnglishPdfLoading(true);
+                  try {
+                    const res = await reportsService.downloadPdf(id, true);
+                    const url = URL.createObjectURL(res.data);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `bulletin-anglais-${id}.pdf`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  } catch (err) {
+                    toast.error(err?.response?.data?.message ?? 'Impossible de télécharger le bulletin anglais');
+                  } finally {
+                    setEnglishPdfLoading(false);
+                  }
+                }}
+              >
+                {englishPdfLoading ? 'Téléchargement…' : '🇬🇧 Bulletin anglais (primaire)'}
+              </Button>
             )}
             {!locked && (
               <Button

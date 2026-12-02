@@ -8,6 +8,10 @@ export const reportsService = {
   submit: (id) => api.patch(`/reports/${id}/submit`),
   publish: (id) => api.patch(`/reports/${id}/publish`),
   regeneratePdf: (id) => api.post(`/reports/${id}/pdf`),
+  downloadPdf: (id, english = false) => api.get(`/reports/${id}/pdf-download`, {
+    params: english ? { english: true } : {},
+    responseType: 'blob',
+  }),
   titulaireUpsert: (data) => api.put('/reports/titulaire', data),
   bulkZip: (dto) => api.post('/reports/bulk-zip', dto, { responseType: 'blob' }),
   bulkPublish: (dto) => api.post('/reports/bulk-publish', dto),
