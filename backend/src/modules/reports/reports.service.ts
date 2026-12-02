@@ -1624,7 +1624,7 @@ export class ReportsService {
       where: { id, class: { institutionId }, status: 'PUBLISHED' },
       include: {
         grades: {
-          include: { subject: { select: { nameFr: true, nameEn: true, passMark: true, maxScore: true, category: true } } },
+          include: { subject: { select: { nameFr: true, nameEn: true, code: true, passMark: true, maxScore: true, category: true } } },
           orderBy: { coefficient: 'desc' },
         },
         student: { include: { user: { select: { name: true, profileImage: true } } } },
@@ -1690,7 +1690,7 @@ export class ReportsService {
         appreciation: g.appreciation, teacherComment: g.teacherComment, teacherName: g.teacherName,
         ficheSignedAt: ficheMap.get(g.subjectId)?.signedAt ?? null,
         signatureData: ficheMap.get(g.subjectId)?.signatureData ?? null,
-        subject: { nameFr: g.subject.nameFr, nameEn: g.subject.nameEn, passMark: g.subject.passMark, maxScore: g.subject.maxScore, category: (g.subject as any).category ?? null },
+        subject: { nameFr: g.subject.nameFr, nameEn: g.subject.nameEn, code: g.subject.code, passMark: g.subject.passMark, maxScore: g.subject.maxScore, category: (g.subject as any).category ?? null },
       })),
       institution,
     });

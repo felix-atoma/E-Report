@@ -210,7 +210,7 @@ export function isCmSubjectWithCoef2(subject: { nameFr?: string | null } | null 
 }
 
 /** Coefficients and mark scales used by every primary workflow. */
-export function primarySubjectCoefficient(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
+export function primarySubjectCoefficient(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
   if (isPrimaryEnglish(subject)) return 1;
   const lvl = (level ?? '').replace(/\s/g, '').toUpperCase();
   if (/^(CI|CP1?|CP2?)$/.test(lvl)) return 1;
@@ -223,17 +223,30 @@ export function primarySubjectCoefficient(subject: { maxScore?: number | null; n
  * Primaire : l'anglais est une discipline notée à part — encadré à côté du tableau des notes,
  * sans compter dans le total des points, la moyenne ni le rang.
  */
-export function isPrimaryEnglish(subject: { nameFr?: string | null; nameEn?: string | null; category?: string | null } | null | undefined): boolean {
+export function isPrimaryEnglish(subject: { nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null } | null | undefined): boolean {
   const normalize = (value: string | null | undefined) => (value ?? '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const nameFr = normalize(subject?.nameFr);
   const nameEn = normalize(subject?.nameEn);
   if (/\bfrancais\b/.test(nameFr) || /\bfrench\b/.test(nameEn)) return false;
+  const code = subject?.code?.trim().toUpperCase().replace(/\s*\/\s*/g, '/');
+  if (code) return Object.prototype.hasOwnProperty.call(PRIMARY_ENGLISH_CODE_LABELS, code);
   return subject?.category?.trim().toUpperCase() === 'ANGLAIS' || /anglais|english/i.test(nameFr);
 }
 
+const PRIMARY_ENGLISH_CODE_LABELS: Record<string, string> = {
+  'D/S': 'Dictation / Spelling',
+  EG: 'English Grammar',
+  ER: 'English Writing',
+  OE: 'Oral English',
+  RC: 'Reading Comprehension',
+};
+
 /** Prefer the English catalogue label on the standalone primary English bulletin. */
-function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: string | null; category?: string | null }): string | null {
+function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null }): string | null {
+  const code = subject.code?.trim().toUpperCase().replace(/\s*\/\s*/g, '/');
+  if (code) return PRIMARY_ENGLISH_CODE_LABELS[code] ?? null;
+
   const canonicalName = (value: string | null | undefined) => (value ?? '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/&/g, ' and ').replace(/[\\/_-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -292,7 +305,7 @@ export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
  * maximum possible de la matière. Moyenne sur 10 = points obtenus ÷ maximum pondéré × 10.
  * Matières non notées ignorées.
  */
-export function primaryTotals(grades: Array<{ moyenneMatiere?: number | null; score?: number | null; coefficient?: number | null; subject?: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; category?: string | null } | null }>, level?: string | null) {
+export function primaryTotals(grades: Array<{ moyenneMatiere?: number | null; score?: number | null; coefficient?: number | null; subject?: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null } | null }>, level?: string | null) {
   let total = 0;
   let max = 0;
   let totalCoefficient = 0;
@@ -1045,7 +1058,7 @@ export interface ReportCardData {
     teacherName: string | null;
     ficheSignedAt: Date | null;
     signatureData: string | null;
-    subject: { nameFr: string; nameEn?: string | null; passMark: number; maxScore?: number | null; category?: string | null };
+    subject: { nameFr: string; nameEn?: string | null; code?: string | null; passMark: number; maxScore?: number | null; category?: string | null };
   }>;
   institution: {
     name: string;

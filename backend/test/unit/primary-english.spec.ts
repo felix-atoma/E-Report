@@ -13,6 +13,10 @@ describe('primary school — English graded separately', () => {
     expect(isPrimaryEnglish({ nameFr: 'Grammaire', nameEn: 'English Grammar', category: 'LANGUES' })).toBe(false);
     expect(isPrimaryEnglish({ nameFr: 'Français', nameEn: 'French', category: 'ANGLAIS' })).toBe(false);
     expect(isPrimaryEnglish({ nameFr: 'Dictée', nameEn: 'Dictation / Spelling', category: 'ANGLAIS' })).toBe(true);
+    expect(isPrimaryEnglish({ nameFr: 'Je sais écrire les mots (Dictée)', code: 'DIC', category: 'ANGLAIS' })).toBe(false);
+    expect(isPrimaryEnglish({ nameFr: 'Je sais écrire les mots (Dictée)', code: 'D/ S', category: 'ANGLAIS' })).toBe(true);
+    expect(isPrimaryEnglish({ nameFr: 'Education artistique (Dessin)', code: 'DS', category: 'ANGLAIS' })).toBe(false);
+    expect(isPrimaryEnglish({ nameFr: 'Grammaire', nameEn: 'English Grammar', code: 'GR', category: 'ANGLAIS' })).toBe(false);
     // Section anglaise choisie dans Matières : Reading Comprehension, Dictation…
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'ANGLAIS' })).toBe(true);
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'LANGUES' })).toBe(false);
@@ -88,30 +92,23 @@ describe('primary school — English graded separately', () => {
     it('creates a standalone English bulletin with its own total and average', async () => {
       const d: any = data('CM2');
       d.grades = [
-        grade('Français', 14),
-        { ...grade('Reading Comprehension', 12), subject: { nameFr: 'Reading Comprehension', nameEn: 'Compréhension de lecture', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('English Oral', 13), subject: { nameFr: 'English Oral', nameEn: 'Anglais oral', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('Dictée', 14), subject: { nameFr: 'Dictée', nameEn: 'Dictation / Spelling', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('Expression écrite et grammaire', 15), subject: { nameFr: 'Expression écrite et grammaire', nameEn: 'English Writing and Grammar', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('English Grammar', 15), subject: { nameFr: 'English Grammar', nameEn: 'Grammaire', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('English Writing', 15), subject: { nameFr: 'English Writing', nameEn: 'Expression écrite anglaise', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'English Grammar', maxScore: 20, category: 'LANGUES' } },
-        { ...grade('Compréhension de lecture', 16), subject: { nameFr: 'Compréhension de lecture', nameEn: 'Reading Comprehension', maxScore: 20, category: 'FRANCAIS' } },
-        { ...grade('Mathématiques', 17), subject: { nameFr: 'Mathématiques', nameEn: 'Mathematics', maxScore: 20, category: 'ANGLAIS' } },
-        ...[
-          "(J'apprends à dire) Récitation",
-          'Education artistique (Dessin)',
-          "J'apprends à écrire (Copie)",
-          "J'apprends à lire (Lecture)",
-          "J'apprends à parler (Langage)",
-          "Je sais écrire les mots (Dictée)",
-          'Mathématiques (Calcul écrit)',
-          'Problème',
-        ].map((nameFr) => ({
-          ...grade(nameFr, 16),
-          subject: { nameFr, nameEn: nameFr, maxScore: 20, category: 'ANGLAIS' },
-        })),
-        { ...grade('Français', 19), subject: { nameFr: 'Français', nameEn: 'French', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Français', 14), subject: { nameFr: 'Français', nameEn: 'French', code: 'FR', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Reading Comprehension', 12), subject: { nameFr: 'Reading Comprehension', nameEn: 'Compréhension de lecture', code: 'RC', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('English Oral', 13), subject: { nameFr: 'English Oral', nameEn: 'Anglais oral', code: 'OE', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Dictée', 14), subject: { nameFr: 'Dictée', nameEn: 'Dictation / Spelling', code: 'D/ S', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('English Grammar', 15), subject: { nameFr: 'English Grammar', nameEn: 'Grammaire', code: 'EG', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('English Writing', 15), subject: { nameFr: 'English Writing', nameEn: 'Expression écrite anglaise', code: 'ER', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'English Grammar', code: 'GR', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Compréhension de lecture', 16), subject: { nameFr: 'Compréhension de lecture', nameEn: 'Reading Comprehension', code: 'LFR', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Mathématiques', 17), subject: { nameFr: 'Mathématiques', nameEn: 'Mathematics', code: 'MCM', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade("(J'apprends à dire) Récitation", 16), subject: { nameFr: "(J'apprends à dire) Récitation", nameEn: 'Recitation', code: 'REC', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Education artistique (Dessin)', 16), subject: { nameFr: 'Education artistique (Dessin)', nameEn: 'Arts (Drawing)', code: 'DS', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade("J'apprends à écrire (Copie)", 16), subject: { nameFr: "J'apprends à écrire (Copie)", nameEn: 'Copying', code: 'CP', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade("J'apprends à lire (Lecture)", 16), subject: { nameFr: "J'apprends à lire (Lecture)", nameEn: 'Reading', code: 'LEC', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade("J'apprends à parler (Langage)", 16), subject: { nameFr: "J'apprends à parler (Langage)", nameEn: 'Speaking', code: 'LG', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade("Je sais écrire les mots (Dictée)", 16), subject: { nameFr: "Je sais écrire les mots (Dictée)", nameEn: 'Word Dictation', code: 'DIC', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Mathématiques (Calcul écrit)', 16), subject: { nameFr: 'Mathématiques (Calcul écrit)', nameEn: 'Mathematics (Written Calculation)', code: 'CEET', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Problème', 16), subject: { nameFr: 'Problème', nameEn: 'Problem Solving', code: 'PBCP', maxScore: 20, category: 'ANGLAIS' } },
       ];
       d.englishOnly = true;
       const out = await html(d);
@@ -119,7 +116,6 @@ describe('primary school — English graded separately', () => {
       expect(out).toContain('Reading Comprehension');
       expect(out).toContain('Oral English');
       expect(out).toContain('Dictation / Spelling');
-      expect(out).toContain('English Writing and Grammar');
       expect(out).toContain('English Grammar');
       expect(out).toContain('English Writing');
       expect(out).not.toContain('Compréhension de lecture');
@@ -136,9 +132,10 @@ describe('primary school — English graded separately', () => {
       expect(out).not.toContain('Dictée');
       expect(out).not.toContain('Calcul écrit');
       expect(out).not.toContain('Problème');
+      expect(out).not.toContain('MCM');
       expect(out).not.toContain('Français');
-      expect(out).toContain('42,00 / 60');
-      expect(out).toContain('7,00 / 10');
+      expect(out).toContain('34,50 / 50');
+      expect(out).toContain('6,90 / 10');
     });
 
     it('secondary school: English stays a normal subject in the table', async () => {

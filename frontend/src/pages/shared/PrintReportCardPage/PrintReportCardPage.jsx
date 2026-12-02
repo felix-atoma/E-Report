@@ -273,6 +273,8 @@ export default function PrintReportCardPage() {
   const displayCoefficient = (g) => primaryCoefficient(g);
   // Les matières anglaises sont imprimées dans le PDF anglais séparé.
   const isEnglish = (g) => {
+    const code = (g.subject?.code ?? '').trim().toUpperCase().replace(/\s*\/\s*/g, '/');
+    if (code) return ['D/S', 'EG', 'ER', 'OE', 'RC'].includes(code);
     const nameFr = (g.subject?.nameFr ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const nameEn = (g.subject?.nameEn ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (/\bfrancais\b/.test(nameFr) || /\bfrench\b/.test(nameEn)) return false;
