@@ -1620,8 +1620,13 @@ export class ReportsService {
   }
 
   async downloadPdf(id: string, institutionId: string, userId: string, role: Role, englishOnly = false): Promise<{ buffer: Buffer; filename: string }> {
+    const canPreviewUnpublishedEnglish = englishOnly && role === Role.ADMIN;
     const report = await this.prisma.reportCard.findFirst({
-      where: { id, class: { institutionId }, status: 'PUBLISHED' },
+      where: {
+        id,
+        class: { institutionId },
+        status: canPreviewUnpublishedEnglish ? { in: ['DRAFT', 'REVIEW', 'PUBLISHED'] } : 'PUBLISHED',
+      },
       include: {
         grades: {
           include: { subject: { select: { nameFr: true, nameEn: true, code: true, passMark: true, maxScore: true, category: true } } },
@@ -1632,10 +1637,13 @@ export class ReportsService {
       },
     });
     if (!report) throw new NotFoundException('Published report card not found');
+    if (report.status !== 'PUBLISHED' && !canPreviewUnpublishedEnglish) {
+      throw new NotFoundException('Published report card not found');
+    }
     if (englishOnly && (!isPrimaryLevel(report.class?.level) || !report.grades.some((g: any) => isPrimaryEnglish(g.subject)))) {
       throw new NotFoundException('No primary English grades found');
     }
-    await this.ensureSecurityCode(report);
+    if (report.status === 'PUBLISHED') await this.ensureSecurityCode(report);
 
     if (role === Role.PARENT) {
       const child = await this.prisma.student.findFirst({ where: { id: report.studentId, parentId: userId } });
@@ -1661,6 +1669,7 @@ export class ReportsService {
     const r = report as any;
     const buffer = await this.pdf.generateReportCardPdfBuffer({
       englishOnly,
+      draftPreview: report.status !== 'PUBLISHED',
       stampDelivery: role === Role.PARENT || role === Role.STUDENT ? 'ELECTRONIC' : 'PRINT',
       directorSex,
       termRecap: await this.termRecap(r as any, institutionId),

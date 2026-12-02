@@ -10,6 +10,7 @@ import { Role } from '../../src/common/enums/role.enum';
 import { createPrismaMock, PrismaMock } from '../helpers/prisma-mock.helper';
 import {
   reportCardFixture,
+  adminUserFixture,
   classFixture,
   studentFixture,
   teacherUserFixture,
@@ -23,13 +24,16 @@ describe('ReportsService', () => {
   let service: ReportsService;
   let prisma: PrismaMock;
   let events: { emit: jest.Mock };
-  let pdf: { generateReportCardPdf: jest.Mock };
+  let pdf: { generateReportCardPdf: jest.Mock; generateReportCardPdfBuffer: jest.Mock };
   let ai: { isEnabled: boolean; generateReportComment: jest.Mock };
 
   beforeEach(async () => {
     prisma = createPrismaMock();
     events = { emit: jest.fn() };
-    pdf = { generateReportCardPdf: jest.fn().mockResolvedValue('http://localhost/uploads/report-001.pdf') };
+    pdf = {
+      generateReportCardPdf: jest.fn().mockResolvedValue('http://localhost/uploads/report-001.pdf'),
+      generateReportCardPdfBuffer: jest.fn().mockResolvedValue(Buffer.from('pdf')),
+    };
     ai = { isEnabled: true, generateReportComment: jest.fn().mockResolvedValue('Élève sérieuse et appliquée.') };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -82,6 +86,69 @@ describe('ReportsService', () => {
           teacherUserFixture.id,
         ),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('downloadPdf', () => {
+    it('allows an admin to preview an unpublished primary English bulletin without creating a security code', async () => {
+      const draftReport = {
+        ...reportCardFixture,
+        status: 'DRAFT',
+        class: { ...classFixture, name: 'Cp1', level: 'CP1', teacher: null },
+        student: {
+          ...studentFixture,
+          sex: 'M',
+          user: { name: 'Ama Kofi', profileImage: null },
+        },
+        grades: [{
+          score: 16,
+          moyenneMatiere: 16,
+          coefficient: 1,
+          weightedScore: 16,
+          subject: { nameFr: 'English Grammar', nameEn: 'English Grammar', code: 'EG', passMark: 10, maxScore: 20, category: 'ANGLAIS' },
+        }],
+      };
+      prisma.reportCard.findFirst.mockResolvedValue(draftReport as any);
+      prisma.reportCard.findMany.mockResolvedValue([]);
+      prisma.institution.findUnique.mockResolvedValue(institutionFixture as any);
+      prisma.gradeFiche.findMany.mockResolvedValue([]);
+      pdf.generateReportCardPdfBuffer.mockResolvedValue(Buffer.from('preview'));
+
+      const result = await service.downloadPdf(draftReport.id, institutionFixture.id, adminUserFixture.id, Role.ADMIN, true);
+
+      expect(result.buffer).toEqual(Buffer.from('preview'));
+      expect(prisma.reportCard.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ status: { in: ['DRAFT', 'REVIEW', 'PUBLISHED'] } }),
+      }));
+      expect(prisma.reportCard.update).not.toHaveBeenCalled();
+      expect(pdf.generateReportCardPdfBuffer).toHaveBeenCalledWith(expect.objectContaining({
+        englishOnly: true,
+        draftPreview: true,
+      }));
+    });
+
+    it('does not expose unpublished reports to parents through English-only downloads', async () => {
+      prisma.reportCard.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.downloadPdf(reportCardFixture.id, institutionFixture.id, parentUserFixture.id, Role.PARENT, true),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(prisma.reportCard.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ status: 'PUBLISHED' }),
+      }));
+    });
+
+    it('does not allow teachers to preview unpublished English bulletins', async () => {
+      prisma.reportCard.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.downloadPdf(reportCardFixture.id, institutionFixture.id, teacherUserFixture.id, Role.TEACHER, true),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(prisma.reportCard.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ status: 'PUBLISHED' }),
+      }));
     });
   });
 

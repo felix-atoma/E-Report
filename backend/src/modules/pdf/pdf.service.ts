@@ -961,6 +961,7 @@ export class PdfService {
         }
         : null,
       verifyUrl: this.verifyUrl,
+      draftPreview: !!data.draftPreview,
       // Moyenne générale en toutes lettres (sur l'échelle du bulletin : /10 au primaire, /20 sinon)
       // En lettres à partir du chiffre imprimé (même arrondi) : 5,83 → « Cinq virgule quatre-vingt-trois »
       averageWords: !englishOnly && displayAverage != null ? scoreToFrench(Number(fmtScaled(displayAverage).replace(',', '.'))) : '',
@@ -985,6 +986,8 @@ export class PdfService {
 export interface ReportCardData {
   /** Generate a standalone English report for primary classes. */
   englishOnly?: boolean;
+  /** Mark unpublished English-only previews so they cannot be mistaken for an official bulletin. */
+  draftPreview?: boolean;
   /** Electronic parent copy includes the stamp; school print copies leave its box blank. */
   stampDelivery?: 'ELECTRONIC' | 'PRINT';
   directorSex?: string | null;

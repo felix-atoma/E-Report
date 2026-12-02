@@ -138,6 +138,17 @@ describe('primary school — English graded separately', () => {
       expect(out).toContain('6,90 / 10');
     });
 
+    it('marks an unpublished English bulletin as a preview', async () => {
+      const d: any = data('CM2');
+      d.report.status = 'DRAFT';
+      d.englishOnly = true;
+      d.draftPreview = true;
+
+      const out = await html(d);
+
+      expect(out).toContain('UNPUBLISHED PREVIEW — ENGLISH REPORT');
+    });
+
     it('secondary school: English stays a normal subject in the table', async () => {
       const out = await html(data('3ème'));
       expect(out).not.toContain('class="pr-extra"');

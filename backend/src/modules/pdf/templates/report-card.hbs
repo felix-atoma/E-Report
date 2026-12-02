@@ -150,7 +150,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pr-grades__col-rang { color: #0f766e; font-weight: 900; min-width: 22px; }
 .pr-grades__col-appr { text-align: left !important; min-width: 100px; width: 110px; font-size: 0.8em; font-weight: 800; padding-left: 3px !important; white-space: normal; word-break: break-word; }
 .pr-grades__col-prof { text-align: left !important; min-width: 56px; font-size: 0.8em; font-weight: 800; padding-left: 3px !important; }
-.pr-grades__col-sig  { min-width: 48px; width: 52px; padding: 1px 2px !important; }
+.pr-grades__col-sig  { min-width: 64px; width: 68px; padding: 1px 2px !important; }
 .pr-grades__fail { color: #dc2626 !important; font-weight: 700; }
 .pr-grades__pass { color: #15803d; }
 /* Appréciation : vert à partir de la moyenne de la matière, rouge sur fond rouge clair en dessous */
@@ -159,7 +159,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pr-grades tbody tr:nth-child(even) { background: #f9fafb; }
 .pr-grades__foot td { background: var(--bulletin-primary); color: #fff; font-weight: 900; font-size: 1em; padding: 2px; }
 .pr-grades__foot-label { text-align: right !important; padding-right: 5px !important; }
-.pr-sig-img   { max-height: 22px; max-width: 58px; object-fit: contain; display: block; margin: 0 auto; }
+.pr-sig-img   { max-height: 28px; max-width: 68px; object-fit: contain; display: block; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pr-sig-blank { width: 40px; height: 1px; background: #d1d5db; margin: 8px auto 6px; }
 .pr-sig-verified { font-size: 0.75em; font-weight: 700; color: #15803d; }
 .pr-grades--primary td, .pr-grades--primary th { font-size: 1.1em; padding-top: 5px; padding-bottom: 5px; }
@@ -251,10 +251,10 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 /* ── Signatures ── */
 .pr-signatures { display: flex; gap: 6px; margin-bottom: 3px; flex-shrink: 0; }
 .pr-sig { flex: 1; text-align: center; }
-.pr-sig__area { height: 22px; border: 1px dashed #d1d5db; border-radius: 3px; margin-bottom: 2px; background: #fafafa; }
+.pr-sig__area { height: 40px; border: 1px dashed #d1d5db; border-radius: 3px; margin-bottom: 2px; background: #fafafa; }
 .pr-sig__area--stamp { border: 1.5px dashed #9ca3af; border-radius: 50%; height: 28px; width: 28px; margin: 0 auto 2px; background: #f9fafb; }
-.pr-sig__area--signed { height: 28px; border: none; background: none; display: flex; align-items: center; justify-content: center; }
-.pr-sig__area--signed img { max-height: 28px; max-width: 100%; object-fit: contain; }
+.pr-sig__area--signed { height: 40px; border: none; background: none; display: flex; align-items: center; justify-content: center; }
+.pr-sig__area--signed img { max-height: 36px; max-width: 100%; object-fit: contain; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pr-sig__line  { height: 1px; background: #374151; margin-bottom: 2px; }
 .pr-sig__name  { font-size: 0.75em; font-weight: 800; color: var(--bulletin-primary); min-height: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pr-sig__date  { font-size: 0.68em; color: #374151; min-height: 9px; }
@@ -322,7 +322,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     </div>
   </div>
 
-  <div class="prh__banner">{{#if englishOnly}}ENGLISH REPORT{{else}}BULLETIN DE NOTES{{/if}} — <span class="prh__banner-term">{{termLabel}}</span></div>
+  <div class="prh__banner">{{#if draftPreview}}UNPUBLISHED PREVIEW — {{/if}}{{#if englishOnly}}ENGLISH REPORT{{else}}BULLETIN DE NOTES{{/if}} — <span class="prh__banner-term">{{termLabel}}</span></div>
 
   <table class="prh__info">
     <tbody>

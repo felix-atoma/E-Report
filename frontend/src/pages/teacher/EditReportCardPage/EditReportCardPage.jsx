@@ -7,6 +7,7 @@ import { reportsService } from '../../../services/reportsService';
 import { gradesService } from '../../../services/gradesService';
 import { aiService } from '../../../services/aiService';
 import { isPrimaryLevel } from '../../../utils/examKinds';
+import { useAuth } from '../../../context/AuthContext';
 import AppShell from '../../../components/layout/AppShell/AppShell';
 import PageHeader from '../../../components/layout/PageHeader/PageHeader';
 import Card from '../../../components/common/Card/Card';
@@ -198,6 +199,7 @@ function EditReportCardPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { user } = useAuth();
   const { t } = useTranslation();
 
   const [gradeRows, setGradeRows]         = useState([]);
@@ -372,7 +374,7 @@ function EditReportCardPage() {
                 🖨️ Imprimer / PDF
               </Link>
             )}
-            {locked && isPrimaryLevel(report.class?.level) && (
+            {user?.role === 'ADMIN' && isPrimaryLevel(report.class?.level) && (
               <Button
                 variant="ghost"
                 disabled={englishPdfLoading}
@@ -383,7 +385,7 @@ function EditReportCardPage() {
                     const url = URL.createObjectURL(res.data);
                     const link = document.createElement('a');
                     link.href = url;
-                    link.download = `bulletin-anglais-${id}.pdf`;
+                    link.download = `${locked ? 'bulletin' : 'apercu-bulletin'}-anglais-${id}.pdf`;
                     link.click();
                     URL.revokeObjectURL(url);
                   } catch (err) {
@@ -393,7 +395,11 @@ function EditReportCardPage() {
                   }
                 }}
               >
-                {englishPdfLoading ? 'Téléchargement…' : '🇬🇧 Bulletin anglais (primaire)'}
+                {englishPdfLoading
+                  ? 'Téléchargement…'
+                  : locked
+                    ? '🇬🇧 Bulletin anglais (primaire)'
+                    : '🇬🇧 Aperçu anglais (non publié)'}
               </Button>
             )}
             {!locked && (
