@@ -866,9 +866,10 @@ export class PdfService {
 
     let qrDataUri: string | null = null;
     const securityCode = (report as any).securityCode;
-    if (securityCode) {
+    const serial = securityCode ?? fallbackSerial(report);
+    if (serial) {
       try {
-        qrDataUri = await QRCode.toDataURL(String(securityCode), {
+        qrDataUri = await QRCode.toDataURL(`${this.verifyUrl}?code=${encodeURIComponent(String(serial))}`, {
           margin: 0,
           width: 220,
           errorCorrectionLevel: 'M',
@@ -946,7 +947,7 @@ export class PdfService {
       // ── Données propres au modèle « page d'impression » ──
       theme: bulletinTheme(branding, primaryColor, secondaryColor),
       termLabel: report.termName || `Trimestre ${report.termNumber}`,
-      serial: securityCode ?? fallbackSerial(report),
+      serial,
       classTeacherName: data.classTeacherName ?? '',
       classTeacherSignature: data.classTeacherSignature ?? null,
       digitalStamp: digitalStampFor(branding, inst.stamp, report.status, data.stampDelivery)

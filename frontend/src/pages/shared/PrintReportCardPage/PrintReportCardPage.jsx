@@ -187,17 +187,21 @@ export default function PrintReportCardPage() {
     };
   });
 
-  // QR code de vérification — même contenu que sur le PDF (le code de sécurité du bulletin)
+  // Le QR ouvre la vérification publique, comme celui des relevés.
   const [qrDataUri, setQrDataUri] = useState(null);
   useEffect(() => {
-    const code = report?.securityCode;
+    const code = report ? (report.securityCode ?? fallbackSerial(report)) : null;
     if (!code) { setQrDataUri(null); return undefined; }
     let cancelled = false;
-    QRCode.toDataURL(String(code), { margin: 0, width: 220, errorCorrectionLevel: 'M' })
+    QRCode.toDataURL(`${window.location.origin}/verify?code=${encodeURIComponent(String(code))}`, {
+      margin: 0,
+      width: 220,
+      errorCorrectionLevel: 'M',
+    })
       .then((uri) => { if (!cancelled) setQrDataUri(uri); })
       .catch(() => { if (!cancelled) setQrDataUri(null); });
     return () => { cancelled = true; };
-  }, [report?.securityCode]);
+  }, [report?.securityCode, report?.id, report?.academicYear, report?.termNumber]);
 
   useEffect(() => {
     if (!report) return;

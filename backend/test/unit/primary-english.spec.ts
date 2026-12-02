@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { PdfService, ReportCardData, isPrimaryEnglish, primarySubjectCoefficient, primarySubjectMaxForSubject, primaryTotals } from '../../src/modules/pdf/pdf.service';
 
 /** Primaire : l'anglais est noté à part (encadré à côté du tableau), hors total, moyenne et rang. */
@@ -62,6 +63,8 @@ describe('primary school — English graded separately', () => {
   });
 
   describe('bulletin HTML', () => {
+    afterEach(() => jest.restoreAllMocks());
+
     const service = new PdfService({ get: (_k: string, d?: any) => d } as any, { enabled: false } as any);
     const grade = (nameFr: string, moy: number, extra: Record<string, any> = {}) => ({
       subjectId: nameFr, moyenneMatiere: moy, score: moy, coefficient: 2, weightedScore: moy,
@@ -163,13 +166,34 @@ describe('primary school — English graded separately', () => {
 
     it('marks an unpublished English bulletin as a preview', async () => {
       const d: any = data('CM2');
+      d.report.id = 'ac0b87cf-37f1-4dfb-91ca-d580fd1b497c';
       d.report.status = 'DRAFT';
       d.englishOnly = true;
       d.draftPreview = true;
 
+      const qrSpy = jest.spyOn(QRCode, 'toDataURL');
       const out = await html(d);
 
+      expect(qrSpy).toHaveBeenCalledWith(
+        'http://localhost:5173/verify?code=2027T1-AC0B-87CF',
+        expect.objectContaining({ margin: 0, width: 220, errorCorrectionLevel: 'M' }),
+      );
+      expect(out).toContain('class="prh__qr"');
       expect(out).toContain('UNPUBLISHED PREVIEW — ENGLISH REPORT');
+    });
+
+    it('puts the published security code in the verification URL QR', async () => {
+      const d: any = data('CM2');
+      d.report.securityCode = '2027T1-SECURE-CODE';
+      const qrSpy = jest.spyOn(QRCode, 'toDataURL');
+
+      const out = await html(d);
+
+      expect(qrSpy).toHaveBeenCalledWith(
+        'http://localhost:5173/verify?code=2027T1-SECURE-CODE',
+        expect.objectContaining({ margin: 0, width: 220, errorCorrectionLevel: 'M' }),
+      );
+      expect(out).toContain('class="prh__qr"');
     });
 
     it('uses 50% as the passing threshold for the English average', async () => {
