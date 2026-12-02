@@ -134,11 +134,31 @@ describe('primary school — English graded separately', () => {
       expect(out).not.toContain('Problème');
       expect(out).not.toContain('MCM');
       expect(out).not.toContain('Français');
-      expect(out).toContain('34,50 / 50');
+      expect(out).toContain('69,00 / 100');
       expect(out).toContain('13,80 / 20');
       expect(out).toContain('English average');
       expect(out).toContain('13,80<span class="pr-val-denom"> / 20</span>');
       expect(out).not.toContain('6,90 / 10');
+    });
+
+    it('counts each English subject out of 20 in the total points', async () => {
+      const d: any = data('CM2');
+      const englishSubjects: Array<[string, string, number]> = [
+        ['Reading Comprehension', 'RC', 12],
+        ['Oral English', 'OE', 13],
+        ['Dictation / Spelling', 'D/ S', 14],
+        ['English Grammar', 'EG', 15],
+        ['English Writing', 'ER', 15],
+      ];
+      d.grades = englishSubjects.map(([nameFr, code, score]) => ({
+        ...grade(nameFr, score),
+        subject: { nameFr, code, maxScore: 20, category: 'ANGLAIS' },
+      }));
+      d.englishOnly = true;
+
+      const out = await html(d);
+
+      expect(out).toContain('69,00 / 100');
     });
 
     it('marks an unpublished English bulletin as a preview', async () => {

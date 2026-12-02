@@ -280,7 +280,7 @@ function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: 
   return null;
 }
 
-/** Total de la partie anglaise du primaire (affiché dans son encadré quand elle a plusieurs matières). */
+/** Total des matières anglaises du primaire, chacune comptée sur 20 points. */
 export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
   let total = 0;
   let max = 0;
@@ -290,9 +290,8 @@ export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
     count++;
     const moy20 = g.moyenneMatiere ?? g.score;
     if (moy20 == null) continue;
-    const m = primarySubjectMaxForSubject(g.subject);
-    total += (moy20 * m) / 20;
-    max += m;
+    total += moy20;
+    max += 20;
   }
   return {
     total: formatScore(Math.round(total * 100) / 100), max, multiple: count > 1 && max > 0,
