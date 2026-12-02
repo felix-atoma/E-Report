@@ -93,9 +93,24 @@ describe('primary school — English graded separately', () => {
         { ...grade('English Oral', 13), subject: { nameFr: 'English Oral', nameEn: 'Anglais oral', maxScore: 20, category: 'ANGLAIS' } },
         { ...grade('Dictée', 14), subject: { nameFr: 'Dictée', nameEn: 'Dictation / Spelling', maxScore: 20, category: 'ANGLAIS' } },
         { ...grade('Expression écrite et grammaire', 15), subject: { nameFr: 'Expression écrite et grammaire', nameEn: 'English Writing and Grammar', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('English Grammar', 15), subject: { nameFr: 'English Grammar', nameEn: 'Grammaire', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('English Writing', 15), subject: { nameFr: 'English Writing', nameEn: 'Expression écrite anglaise', maxScore: 20, category: 'ANGLAIS' } },
         { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'English Grammar', maxScore: 20, category: 'LANGUES' } },
         { ...grade('Compréhension de lecture', 16), subject: { nameFr: 'Compréhension de lecture', nameEn: 'Reading Comprehension', maxScore: 20, category: 'FRANCAIS' } },
         { ...grade('Mathématiques', 17), subject: { nameFr: 'Mathématiques', nameEn: 'Mathematics', maxScore: 20, category: 'ANGLAIS' } },
+        ...[
+          "(J'apprends à dire) Récitation",
+          'Education artistique (Dessin)',
+          "J'apprends à écrire (Copie)",
+          "J'apprends à lire (Lecture)",
+          "J'apprends à parler (Langage)",
+          "Je sais écrire les mots (Dictée)",
+          'Mathématiques (Calcul écrit)',
+          'Problème',
+        ].map((nameFr) => ({
+          ...grade(nameFr, 16),
+          subject: { nameFr, nameEn: nameFr, maxScore: 20, category: 'ANGLAIS' },
+        })),
         { ...grade('Français', 19), subject: { nameFr: 'Français', nameEn: 'French', maxScore: 20, category: 'ANGLAIS' } },
       ];
       d.englishOnly = true;
@@ -105,15 +120,25 @@ describe('primary school — English graded separately', () => {
       expect(out).toContain('Oral English');
       expect(out).toContain('Dictation / Spelling');
       expect(out).toContain('English Writing and Grammar');
+      expect(out).toContain('English Grammar');
+      expect(out).toContain('English Writing');
       expect(out).not.toContain('Compréhension de lecture');
       expect(out).not.toContain('Anglais oral');
       expect(out).not.toContain('Grammaire');
       expect(out).not.toContain('Expression écrite et grammaire');
-      expect(out).not.toContain('English Grammar');
+      expect(out.match(/>English Grammar<\/td>/g)).toHaveLength(1);
       expect(out).not.toContain('Mathématiques');
+      expect(out).not.toContain('Récitation');
+      expect(out).not.toContain('Education artistique');
+      expect(out).not.toContain('Copie');
+      expect(out).not.toContain('Lecture');
+      expect(out).not.toContain('Langage');
+      expect(out).not.toContain('Dictée');
+      expect(out).not.toContain('Calcul écrit');
+      expect(out).not.toContain('Problème');
       expect(out).not.toContain('Français');
-      expect(out).toContain('27,00 / 40');
-      expect(out).toContain('6,75 / 10');
+      expect(out).toContain('42,00 / 60');
+      expect(out).toContain('7,00 / 10');
     });
 
     it('secondary school: English stays a normal subject in the table', async () => {

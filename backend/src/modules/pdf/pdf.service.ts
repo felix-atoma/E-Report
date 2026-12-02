@@ -238,9 +238,8 @@ function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: 
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/&/g, ' and ').replace(/[\\/_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   const names = [canonicalName(subject.nameFr), canonicalName(subject.nameEn)];
-  const isEnglishSubject = subject.category?.trim().toUpperCase() === 'ANGLAIS' ||
-    names.some((name) => /\b(anglais|english)\b/.test(name));
-  if (!isEnglishSubject) return null;
+  const category = subject.category?.trim().toUpperCase();
+  if (category && category !== 'ANGLAIS') return null;
   if (names.some((name) => ['reading comprehension', 'comprehension de lecture'].includes(name))) {
     return 'Reading Comprehension';
   }
@@ -258,6 +257,12 @@ function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: 
     'expression ecrite et grammaire anglaise',
   ].includes(name))) {
     return 'English Writing and Grammar';
+  }
+  if (names.some((name) => ['english grammar', 'grammar', 'grammaire anglaise'].includes(name))) {
+    return 'English Grammar';
+  }
+  if (names.some((name) => ['english writing', 'writing english', 'expression ecrite anglaise'].includes(name))) {
+    return 'English Writing';
   }
   return null;
 }
