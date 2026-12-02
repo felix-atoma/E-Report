@@ -352,8 +352,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         <td class="prh__lbl">Année scolaire</td><td class="prh__sep">:</td><td class="prh__val">{{#if report.academicYear}}{{report.academicYear}}{{else}}—{{/if}}</td>
       </tr>
       <tr>
-        <td class="prh__lbl">{{#if englishOnly}}English average{{else}}Moyenne générale{{/if}}</td><td class="prh__sep">:</td>
-        <td class="prh__val prh__val--strong{{#if averageFailing}} prh__val--fail{{/if}}">{{#if report.averageLabel}}{{report.averageLabel}} / {{scale.denom}}{{else}}—{{/if}}</td>
+        <td class="prh__lbl">{{#if englishOnly}}English average (%){{else}}Moyenne générale{{/if}}</td><td class="prh__sep">:</td>
+        <td class="prh__val prh__val--strong{{#if averageFailing}} prh__val--fail{{/if}}">{{#if report.averageLabel}}{{#if englishOnly}}{{report.averageLabel}}%{{else}}{{report.averageLabel}} / {{scale.denom}}{{/if}}{{else}}—{{/if}}</td>
         <td class="prh__lbl">Période</td><td class="prh__sep">:</td><td class="prh__val">{{termLabel}}</td>
       </tr>
       <tr>
@@ -409,8 +409,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         <tr class="pr-grades__foot">
           <td colspan="5" class="pr-grades__foot-label">{{#if englishOnly}}ENGLISH TOTAL{{else}}TOTAL DES POINTS{{/if}}</td>
           <td colspan="2">{{#if englishOnly}}{{englishTotals.total}} / {{englishTotals.max}}{{else}}{{scale.primaryTotal}} / {{scale.primaryTotalMax}}{{/if}}</td>
-          <td colspan="2" class="pr-grades__foot-label">{{#if englishOnly}}AVERAGE{{else}}MOYENNE{{/if}}</td>
-          <td>{{#if englishOnly}}{{englishTotals.average20}} / 20{{else}}{{scale.overallAverage}} / 10{{/if}}</td>
+          <td colspan="2" class="pr-grades__foot-label">{{#if englishOnly}}AVERAGE (%){{else}}MOYENNE{{/if}}</td>
+          <td>{{#if englishOnly}}{{englishTotals.averagePercent}}%{{else}}{{scale.overallAverage}} / 10{{/if}}</td>
           <td colspan="2"></td>
         </tr>
       </tfoot>
@@ -498,8 +498,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       <div class="pr-results__section-title">Résultats de l'élève</div>
       <div class="pr-results__cells">
         <div class="pr-results__cell pr-results__cell--big pr-results__cell--red">
-          <label>{{#if englishOnly}}English average{{else}}Moyenne Générale{{/if}}</label>
-          <strong class="{{#if report.isPassing}}pr-val--pass{{else}}pr-val--fail{{/if}}">{{scale.overallAverage}}<span class="pr-val-denom"> / {{scale.denom}}</span></strong>
+          <label>{{#if englishOnly}}English average (%){{else}}Moyenne Générale{{/if}}</label>
+          <strong class="{{#if report.isPassing}}pr-val--pass{{else}}pr-val--fail{{/if}}">{{scale.overallAverage}}{{#unless englishOnly}}<span class="pr-val-denom"> / {{scale.denom}}</span>{{else}}%{{/unless}}</strong>
         </div>
         {{#if isPrimary}}
         <div class="pr-results__cell">

@@ -295,7 +295,7 @@ export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
   }
   return {
     total: formatScore(Math.round(total * 100) / 100), max, multiple: count > 1 && max > 0,
-    average20: max > 0 ? formatScore(Math.round((total / max) * 2000) / 100) : '—',
+    averagePercent: max > 0 ? formatScore(Math.round((total / max) * 10000) / 100) : '—',
   };
 }
 
@@ -769,7 +769,7 @@ export class PdfService {
     const isPrimary = isPrimaryLevel(data.classLevel);
     const englishOnly = !!data.englishOnly && isPrimary;
     // Les bulletins primaires sont sur 10, sauf le bulletin anglais isolé sur 20.
-    const denom = englishOnly ? 20 : isPrimary ? 10 : 20;
+    const denom = isPrimary ? 10 : 20;
     const toScale = (v: number | null | undefined) => (v == null ? null : v);
     const fmtScaled = (v: number | null | undefined) => formatScore(toScale(v));
 
@@ -816,12 +816,12 @@ export class PdfService {
       ? enrichedGrades.filter((g) => primaryEnglishSubjectLabel(g.subject ?? {}) !== null)
       : [];
     const englishBulletinTotals = englishOnly ? englishTotals(englishBulletinGrades) : null;
-    const englishAverage20 = englishBulletinTotals?.max
-      ? englishBulletinTotals.average20
+    const englishAveragePercent = englishBulletinTotals?.max
+      ? englishBulletinTotals.averagePercent
       : null;
-    const englishAverageValue = englishAverage20 == null
+    const englishAverageValue = englishAveragePercent == null
       ? null
-      : Number(englishAverage20.replace(',', '.'));
+      : Number(englishAveragePercent.replace(',', '.'));
 
     const totalCoef   = enrichedGrades.reduce((s, g) => s + g.coefficient, 0);
     const totalPoints = enrichedGrades.reduce((s, g) => s + (g.weightedScore ?? 0), 0);
@@ -902,7 +902,7 @@ export class PdfService {
         classHighest: fmtScaled(report.classHighest),
         classLowest: fmtScaled(report.classLowest),
         classAverage: fmtScaled(report.classAverage),
-        overallAverage: englishOnly ? (englishAverage20 ?? '—') : fmtScaled(displayAverage),
+        overallAverage: englishOnly ? (englishAveragePercent ?? '—') : fmtScaled(displayAverage),
         annualAverage: report.annualAverage != null ? fmtScaled(report.annualAverage) : null,
         primaryTotal: formatScore(Math.round(primaryTotal * 100) / 100),
         primaryTotalMax,
@@ -911,11 +911,11 @@ export class PdfService {
         ...report,
         conductLabel: report.conductRating ? CONDUCT_LABELS[report.conductRating] : '—',
         isPassing: englishOnly
-          ? (englishAverageValue ?? 0) >= 10
+          ? (englishAverageValue ?? 0) >= 50
           : (displayAverage ?? 0) >= (isPrimary ? 5 : 10),
         rankLabel: englishOnly ? null : rankLabel,
         averageLabel: englishOnly
-          ? englishAverage20
+          ? englishAveragePercent
           : displayAverage != null ? fmtScaled(displayAverage) : null,
         mention: englishOnly ? null : report.mention,
         hasDistinctions: !!(report.honorCouncil || report.commendations || report.warnings),
@@ -979,7 +979,7 @@ export class PdfService {
         ? nextTermStart((institution as any).academicSettings, report.academicYear, report.termType, report.termNumber)
         : null,
       averageFailing: englishOnly
-        ? englishAverageValue != null && englishAverageValue < 10
+        ? englishAverageValue != null && englishAverageValue < 50
         : displayAverage != null && displayAverage < (isPrimary ? 5 : 10),
       annualFailing: report.annualAverage != null && report.annualAverage < (isPrimary ? 5 : 10),
       totalPointsLabel: formatScore(Math.round(totalPoints * 100) / 100),
