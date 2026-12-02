@@ -224,27 +224,42 @@ export function primarySubjectCoefficient(subject: { maxScore?: number | null; n
  * sans compter dans le total des points, la moyenne ni le rang.
  */
 export function isPrimaryEnglish(subject: { nameFr?: string | null; nameEn?: string | null; category?: string | null } | null | undefined): boolean {
-  // Catégorie « Section anglaise » choisie dans Matières (English Grammar, Reading Comprehension,
-  // Dictation…), ou nom contenant « anglais » / « english ». Explicit French names override a
-  // stale/mistaken category so French subjects cannot leak into the English-only report.
   const normalize = (value: string | null | undefined) => (value ?? '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const nameFr = normalize(subject?.nameFr);
   const nameEn = normalize(subject?.nameEn);
   if (/\bfrancais\b/.test(nameFr) || /\bfrench\b/.test(nameEn)) return false;
-  return subject?.category?.trim().toUpperCase() === 'ANGLAIS' || /anglais|english/i.test(`${nameFr} ${nameEn}`);
+  return subject?.category?.trim().toUpperCase() === 'ANGLAIS' || /anglais|english/i.test(nameFr);
 }
 
 /** Prefer the English catalogue label on the standalone primary English bulletin. */
-function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: string | null }): string | null | undefined {
-  const isEnglishLabel = (value: string | null | undefined) => {
-    const normalized = (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return /\b(reading|comprehension|grammar|writing|dictation|spelling|oral|english)\b/i.test(normalized) &&
-      !/\b(french|francais|anglais|grammaire|dictee|expression|orthographe|lecture)\b/i.test(normalized);
-  };
-  if (isEnglishLabel(subject.nameFr)) return subject.nameFr;
-  if (isEnglishLabel(subject.nameEn)) return subject.nameEn;
-  return subject.nameFr;
+function primaryEnglishSubjectLabel(subject: { nameFr?: string | null; nameEn?: string | null; category?: string | null }): string | null {
+  const canonicalName = (value: string | null | undefined) => (value ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/[\\/_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const names = [canonicalName(subject.nameFr), canonicalName(subject.nameEn)];
+  const isEnglishSubject = subject.category?.trim().toUpperCase() === 'ANGLAIS' ||
+    names.some((name) => /\b(anglais|english)\b/.test(name));
+  if (!isEnglishSubject) return null;
+  if (names.some((name) => ['reading comprehension', 'comprehension de lecture'].includes(name))) {
+    return 'Reading Comprehension';
+  }
+  if (names.some((name) => [
+    'dictation', 'spelling', 'dictation spelling', 'dictation or spelling',
+    'dictation and spelling', 'spelling dictation', 'dictee', 'orthographe',
+  ].includes(name))) {
+    return 'Dictation / Spelling';
+  }
+  if (names.some((name) => ['oral english', 'english oral', 'oral anglais', 'anglais oral'].includes(name))) {
+    return 'Oral English';
+  }
+  if (names.some((name) => [
+    'english writing and grammar', 'writing and grammar',
+    'expression ecrite et grammaire anglaise',
+  ].includes(name))) {
+    return 'English Writing and Grammar';
+  }
+  return null;
 }
 
 /** Total de la partie anglaise du primaire (affiché dans son encadré quand elle a plusieurs matières). */
@@ -754,7 +769,7 @@ export class PdfService {
       const moy = g.moyenneMatiere ?? g.score;
       return {
         ...g,
-        subjectName: englishOnly && isPrimaryEnglish(g.subject)
+        subjectName: englishOnly
           ? primaryEnglishSubjectLabel(g.subject ?? {})
           : g.subject?.nameFr,
         coefficient: isPrimary ? primarySubjectCoefficient(g.subject, data.classLevel) : g.coefficient,
@@ -780,6 +795,9 @@ export class PdfService {
     })
       // Même ordre que la page d'impression : coefficients les plus forts en premier
       .sort((a, b) => (b.coefficient ?? 0) - (a.coefficient ?? 0));
+    const englishBulletinGrades = englishOnly
+      ? enrichedGrades.filter((g) => primaryEnglishSubjectLabel(g.subject ?? {}) !== null)
+      : [];
 
     const totalCoef   = enrichedGrades.reduce((s, g) => s + g.coefficient, 0);
     const totalPoints = enrichedGrades.reduce((s, g) => s + (g.weightedScore ?? 0), 0);
@@ -871,7 +889,7 @@ export class PdfService {
         isPassing: (displayAverage ?? 0) >= (isPrimary ? 5 : 10),
         rankLabel: englishOnly ? null : rankLabel,
         averageLabel: englishOnly
-          ? (englishTotals(enrichedGrades).max > 0 ? englishTotals(enrichedGrades).average10 : null)
+          ? (englishTotals(englishBulletinGrades).max > 0 ? englishTotals(englishBulletinGrades).average10 : null)
           : displayAverage != null ? fmtScaled(displayAverage) : null,
         mention: englishOnly ? null : report.mention,
         hasDistinctions: !!(report.honorCouncil || report.commendations || report.warnings),
@@ -887,13 +905,13 @@ export class PdfService {
       },
       // Primaire : l'anglais sort du tableau (hors total) et passe dans l'encadré à côté
       grades: englishOnly
-        ? enrichedGrades.filter((g) => isPrimaryEnglish(g.subject))
+        ? englishBulletinGrades
         : isPrimary ? enrichedGrades.filter((g) => !isPrimaryEnglish(g.subject)) : enrichedGrades,
       englishOnly,
       primaryEnglish: isPrimary && !englishOnly
         ? enrichedGrades.filter((g) => isPrimaryEnglish(g.subject))
         : [],
-      englishTotals: isPrimary ? englishTotals(enrichedGrades) : null,
+      englishTotals: isPrimary ? englishTotals(englishOnly ? englishBulletinGrades : enrichedGrades) : null,
       generatedAt: new Date().toLocaleDateString('fr-FR', {
         day: '2-digit', month: 'long', year: 'numeric',
       }),
@@ -934,7 +952,7 @@ export class PdfService {
         ? nextTermStart((institution as any).academicSettings, report.academicYear, report.termType, report.termNumber)
         : null,
       averageFailing: englishOnly
-        ? englishTotals(enrichedGrades).max > 0 && Number(englishTotals(enrichedGrades).average10.replace(',', '.')) < 5
+        ? englishTotals(englishBulletinGrades).max > 0 && Number(englishTotals(englishBulletinGrades).average10.replace(',', '.')) < 5
         : displayAverage != null && displayAverage < (isPrimary ? 5 : 10),
       annualFailing: report.annualAverage != null && report.annualAverage < (isPrimary ? 5 : 10),
       totalPointsLabel: formatScore(Math.round(totalPoints * 100) / 100),

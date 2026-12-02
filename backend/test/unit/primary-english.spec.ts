@@ -10,8 +10,9 @@ describe('primary school — English graded separately', () => {
     expect(isPrimaryEnglish({ nameFr: 'English' })).toBe(true);
     expect(isPrimaryEnglish({ nameFr: 'Français' })).toBe(false);
     expect(isPrimaryEnglish(null)).toBe(false);
-    expect(isPrimaryEnglish({ nameFr: 'Grammaire', nameEn: 'English Grammar', category: 'LANGUES' })).toBe(true);
+    expect(isPrimaryEnglish({ nameFr: 'Grammaire', nameEn: 'English Grammar', category: 'LANGUES' })).toBe(false);
     expect(isPrimaryEnglish({ nameFr: 'Français', nameEn: 'French', category: 'ANGLAIS' })).toBe(false);
+    expect(isPrimaryEnglish({ nameFr: 'Dictée', nameEn: 'Dictation / Spelling', category: 'ANGLAIS' })).toBe(true);
     // Section anglaise choisie dans Matières : Reading Comprehension, Dictation…
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'ANGLAIS' })).toBe(true);
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'LANGUES' })).toBe(false);
@@ -90,22 +91,26 @@ describe('primary school — English graded separately', () => {
         grade('Français', 14),
         { ...grade('Reading Comprehension', 12), subject: { nameFr: 'Reading Comprehension', nameEn: 'Compréhension de lecture', maxScore: 20, category: 'ANGLAIS' } },
         { ...grade('English Oral', 13), subject: { nameFr: 'English Oral', nameEn: 'Anglais oral', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('English Writing', 14), subject: { nameFr: 'English Writing', nameEn: 'Expression écrite anglaise', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('Grammar', 15), subject: { nameFr: 'Grammar', nameEn: 'Grammaire', maxScore: 20, category: 'ANGLAIS' } },
-        { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'Grammaire', maxScore: 20, category: 'LANGUES' } },
+        { ...grade('Dictée', 14), subject: { nameFr: 'Dictée', nameEn: 'Dictation / Spelling', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Expression écrite et grammaire', 15), subject: { nameFr: 'Expression écrite et grammaire', nameEn: 'English Writing and Grammar', maxScore: 20, category: 'ANGLAIS' } },
+        { ...grade('Grammaire', 15), subject: { nameFr: 'Grammaire', nameEn: 'English Grammar', maxScore: 20, category: 'LANGUES' } },
+        { ...grade('Compréhension de lecture', 16), subject: { nameFr: 'Compréhension de lecture', nameEn: 'Reading Comprehension', maxScore: 20, category: 'FRANCAIS' } },
+        { ...grade('Mathématiques', 17), subject: { nameFr: 'Mathématiques', nameEn: 'Mathematics', maxScore: 20, category: 'ANGLAIS' } },
         { ...grade('Français', 19), subject: { nameFr: 'Français', nameEn: 'French', maxScore: 20, category: 'ANGLAIS' } },
       ];
       d.englishOnly = true;
       const out = await html(d);
       expect(out).toContain('ENGLISH REPORT');
       expect(out).toContain('Reading Comprehension');
-      expect(out).toContain('English Oral');
-      expect(out).toContain('English Writing');
-      expect(out).toContain('Grammar');
+      expect(out).toContain('Oral English');
+      expect(out).toContain('Dictation / Spelling');
+      expect(out).toContain('English Writing and Grammar');
       expect(out).not.toContain('Compréhension de lecture');
       expect(out).not.toContain('Anglais oral');
-      expect(out).not.toContain('Expression écrite anglaise');
       expect(out).not.toContain('Grammaire');
+      expect(out).not.toContain('Expression écrite et grammaire');
+      expect(out).not.toContain('English Grammar');
+      expect(out).not.toContain('Mathématiques');
       expect(out).not.toContain('Français');
       expect(out).toContain('27,00 / 40');
       expect(out).toContain('6,75 / 10');
