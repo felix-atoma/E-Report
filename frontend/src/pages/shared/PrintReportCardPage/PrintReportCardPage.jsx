@@ -189,9 +189,15 @@ export default function PrintReportCardPage() {
 
   // Le QR ouvre la vérification publique, comme celui des relevés.
   const [qrDataUri, setQrDataUri] = useState(null);
+  const [qrReady, setQrReady] = useState(false);
+  const [qrError, setQrError] = useState(false);
   useEffect(() => {
-    const code = report ? (report.securityCode ?? fallbackSerial(report)) : null;
-    if (!code) { setQrDataUri(null); return undefined; }
+    setQrDataUri(null);
+    setQrReady(false);
+    setQrError(false);
+    if (!report) return undefined;
+    const code = report.securityCode ?? fallbackSerial(report);
+    if (!code) { setQrError(true); return undefined; }
     let cancelled = false;
     QRCode.toDataURL(`${window.location.origin}/verify?code=${encodeURIComponent(String(code))}`, {
       margin: 0,
@@ -199,7 +205,12 @@ export default function PrintReportCardPage() {
       errorCorrectionLevel: 'M',
     })
       .then((uri) => { if (!cancelled) setQrDataUri(uri); })
-      .catch(() => { if (!cancelled) setQrDataUri(null); });
+      .catch(() => {
+        if (!cancelled) {
+          setQrDataUri(null);
+          setQrError(true);
+        }
+      });
     return () => { cancelled = true; };
   }, [report?.securityCode, report?.id, report?.academicYear, report?.termNumber]);
 
@@ -361,9 +372,15 @@ export default function PrintReportCardPage() {
           </Link>
         )}
         <PrintFormatPicker defaultFormat="A4 portrait" />
-        <button className="print-page__btn print-page__btn--print" onClick={() => window.print()}>
-          🖨️ Imprimer / Enregistrer PDF
+        <button
+          className="print-page__btn print-page__btn--print"
+          onClick={() => window.print()}
+          disabled={!qrReady}
+          aria-busy={!qrReady && !qrError}
+        >
+          🖨️ {qrReady ? 'Imprimer / Enregistrer PDF' : qrError ? 'QR indisponible' : 'Préparation du QR…'}
         </button>
+        {qrError && <span className="print-page__qr-error" role="alert">Impossible de préparer le code QR. Actualisez la page avant impression.</span>}
         <button className="print-page__btn print-page__btn--close" onClick={() => window.close()}>
           ✕ Fermer
         </button>
@@ -428,7 +445,15 @@ export default function PrintReportCardPage() {
               )}
             </ul>
             <div className="prh__verify">
-              {qrDataUri && <img src={qrDataUri} alt="Code de vérification" className="prh__qr" />}
+              {qrDataUri && (
+                <img
+                  src={qrDataUri}
+                  alt="Code de vérification"
+                  className="prh__qr"
+                  onLoad={() => setQrReady(true)}
+                  onError={() => { setQrReady(false); setQrError(true); }}
+                />
+              )}
               <div className="prh__serial">N° {report.securityCode ?? fallbackSerial(report)}</div>
             </div>
             {photo && <div className="prh__photo"><img src={photo} alt="Photo élève" /></div>}
