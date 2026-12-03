@@ -7,6 +7,7 @@ import { reportsService } from '../../../services/reportsService';
 import { gradesService } from '../../../services/gradesService';
 import { aiService } from '../../../services/aiService';
 import { isPrimaryLevel } from '../../../utils/examKinds';
+import { teacherCommentBandFor, teacherCommentTemplatesFor } from '../../../utils/reportCommentTemplates';
 import { useAuth } from '../../../context/AuthContext';
 import AppShell from '../../../components/layout/AppShell/AppShell';
 import PageHeader from '../../../components/layout/PageHeader/PageHeader';
@@ -17,52 +18,10 @@ import ConfirmDialog from '../../../components/common/ConfirmDialog/ConfirmDialo
 import Loading from '../../../components/common/Loading/Loading';
 import './EditReportCardPage.css';
 
-// ── Appreciation templates ─────────────────────────────────────────────────
-function appreciationTemplatesFor(sex) {
-  const neutral = {
-    '🟢 Excellent': [
-      'Résultats excellents. Très bonne maîtrise des matières.',
-      'Félicitations ! Le travail fourni est remarquable et l’attitude en classe irréprochable.',
-      'Travail excellent et participation active. Un modèle pour la classe.',
-    ],
-    '🔵 Bien': [
-      'Bons résultats. Des efforts supplémentaires sont encouragés.',
-      'Bon trimestre dans l’ensemble. Une plus grande régularité permettrait de progresser.',
-      'Des efforts notables ont été fournis. Les résultats peuvent encore progresser.',
-    ],
-    '🟡 Passable': [
-      'Résultats moyens. Un effort supplémentaire est nécessaire pour progresser.',
-      'Les résultats peuvent progresser avec davantage d’attention et de régularité.',
-      'Des lacunes persistent. Un travail régulier à la maison est indispensable.',
-    ],
-    '🔴 Insuffisant': [
-      'Les résultats restent très insuffisants. Un travail régulier est indispensable pour rattraper le retard.',
-      'Les efforts fournis restent insuffisants. Une remise en question des méthodes de travail s’impose.',
-      'Des absences répétées et un manque de travail pénalisent les résultats.',
-    ],
-  };
-  if (sex !== 'M' && sex !== 'F') return neutral;
-
-  const isFemale = sex === 'F';
-  return {
-    ...neutral,
-    '🟢 Excellent': [
-      `Élève ${isFemale ? 'brillante, sérieuse et très travailleuse' : 'brillant, sérieux et très travailleur'}.`,
-      ...neutral['🟢 Excellent'],
-      `Très ${isFemale ? 'bonne' : 'bon'} élève, ${isFemale ? 'régulière' : 'régulier'} dans l’effort et toujours ${isFemale ? 'attentive' : 'attentif'}.`,
-    ],
-    '🔵 Bien': [
-      `Élève ${isFemale ? 'sérieuse' : 'sérieux'} qui mérite d’être ${isFemale ? 'encouragée' : 'encouragé'}.`,
-      ...neutral['🔵 Bien'],
-      `${isFemale ? 'Bonne' : 'Bon'} élève, mais doit être plus ${isFemale ? 'régulière' : 'régulier'} dans le travail.`,
-    ],
-  };
-}
-
-function TemplatesPicker({ onSelect, disabled, sex }) {
+function TemplatesPicker({ onSelect, disabled, sex, average }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const templates = appreciationTemplatesFor(sex);
+  const templates = teacherCommentTemplatesFor(sex, average);
 
   useEffect(() => {
     function handler(e) {
@@ -126,13 +85,7 @@ function calculateAverage(gradeRows) {
 
 function getMention(avg) {
   if (avg === null) return '';
-  if (avg >= 18) return 'mention.excellent';
-  if (avg >= 16) return 'mention.tresBien';
-  if (avg >= 14) return 'mention.bien';
-  if (avg >= 12) return 'mention.assezBien';
-  if (avg >= 10) return 'mention.passable';
-  if (avg >= 8) return 'mention.insuffisant';
-  return 'mention.tresInsuffisant';
+  return teacherCommentBandFor(avg)?.mention ?? '';
 }
 
 function GradeTable({ rows, onChange, locked, t }) {
@@ -490,8 +443,9 @@ function EditReportCardPage() {
               <div className="edit-report__comment-actions">
                 <TemplatesPicker
                   onSelect={(phrase) => { setComment(phrase); setDirty(true); }}
-                  disabled={locked}
+                  disabled={locked || avg === null}
                   sex={report.student?.sex}
+                  average={avg}
                 />
                 <Button
                   size="sm"
