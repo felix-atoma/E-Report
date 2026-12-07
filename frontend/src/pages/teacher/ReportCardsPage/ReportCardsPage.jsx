@@ -7,6 +7,7 @@ import api from '../../../services/api';
 import { reportsService } from '../../../services/reportsService';
 import { classesService } from '../../../services/classesService';
 import { isPrimaryLevel } from '../../../utils/examKinds';
+import { downloadBlob } from '../../../utils/downloadBlob';
 import { useAuth } from '../../../context/AuthContext';
 import AppShell from '../../../components/layout/AppShell/AppShell';
 import PageHeader from '../../../components/layout/PageHeader/PageHeader';
@@ -21,26 +22,12 @@ import './ReportCardsPage.css';
 
 const EMPTY_CREATE = { classId: '', academicYear: '', termType: 'TRIMESTRE', termNumber: '1', termName: '' };
 
-function downloadBlob(blob, filename) {
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  window.URL.revokeObjectURL(url);
-}
-
 async function downloadReportPdf(reportId, english = false) {
   const res = await api.get(`/reports/${reportId}/pdf-download`, {
     params: english ? { english: true } : {},
     responseType: 'blob',
   });
-  const url = URL.createObjectURL(res.data);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${english ? 'bulletin-anglais' : 'bulletin'}-${reportId}.pdf`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(res.data, `${english ? 'bulletin-anglais' : 'bulletin'}-${reportId}.pdf`);
 }
 
 function ReportCardsPage() {

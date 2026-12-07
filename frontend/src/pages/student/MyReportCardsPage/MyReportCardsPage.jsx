@@ -12,16 +12,12 @@ import Badge from '../../../components/common/Badge/Badge';
 import Loading from '../../../components/common/Loading/Loading';
 import EmptyState from '../../../components/common/EmptyState/EmptyState';
 import { isPrimaryLevel } from '../../../utils/examKinds';
+import { downloadBlob } from '../../../utils/downloadBlob';
 import './MyReportCardsPage.css';
 
 async function downloadPdf(reportId, termNumber, english = false) {
   const res = await api.get(`/reports/${reportId}/pdf-download`, { params: english ? { english: true } : {}, responseType: 'blob' });
-  const url = URL.createObjectURL(res.data);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${english ? 'english-report' : 'bulletin'}-T${termNumber}.pdf`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(res.data, `${english ? 'english-report' : 'bulletin'}-T${termNumber}.pdf`);
 }
 
 const MENTION_VARIANT = (avg) => {

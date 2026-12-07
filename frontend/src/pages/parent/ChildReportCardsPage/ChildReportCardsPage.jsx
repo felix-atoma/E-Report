@@ -14,6 +14,7 @@ import PaywallNotice from '../../../components/parent/PaywallNotice/PaywallNotic
 import Loading from '../../../components/common/Loading/Loading';
 import EmptyState from '../../../components/common/EmptyState/EmptyState';
 import { isPrimaryLevel } from '../../../utils/examKinds';
+import { downloadBlob } from '../../../utils/downloadBlob';
 import './ChildReportCardsPage.css';
 
 const MENTION_VARIANT = (avg) => {
@@ -25,12 +26,10 @@ const MENTION_VARIANT = (avg) => {
 
 async function downloadPdf(reportId, studentName, termNumber, english = false) {
   const res = await api.get(`/reports/${reportId}/pdf-download`, { params: english ? { english: true } : {}, responseType: 'blob' });
-  const url = URL.createObjectURL(res.data);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${english ? 'english-report' : 'bulletin'}-${(studentName ?? reportId).replace(/[^a-zA-Z0-9]/g, '-')}-T${termNumber}.pdf`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(
+    res.data,
+    `${english ? 'english-report' : 'bulletin'}-${(studentName ?? reportId).replace(/[^a-zA-Z0-9]/g, '-')}-T${termNumber}.pdf`,
+  );
 }
 
 function ReportCard({ report, feeSummary }) {

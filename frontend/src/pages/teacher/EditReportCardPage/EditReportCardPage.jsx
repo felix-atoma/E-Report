@@ -7,6 +7,7 @@ import { reportsService } from '../../../services/reportsService';
 import { gradesService } from '../../../services/gradesService';
 import { aiService } from '../../../services/aiService';
 import { isPrimaryLevel } from '../../../utils/examKinds';
+import { downloadBlob } from '../../../utils/downloadBlob';
 import { teacherCommentBandFor, teacherCommentTemplatesFor } from '../../../utils/reportCommentTemplates';
 import { useAuth } from '../../../context/AuthContext';
 import AppShell from '../../../components/layout/AppShell/AppShell';
@@ -335,12 +336,7 @@ function EditReportCardPage() {
                   setEnglishPdfLoading(true);
                   try {
                     const res = await reportsService.downloadPdf(id, true);
-                    const url = URL.createObjectURL(res.data);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `${locked ? 'bulletin' : 'apercu-bulletin'}-anglais-${id}.pdf`;
-                    link.click();
-                    URL.revokeObjectURL(url);
+                    downloadBlob(res.data, `${locked ? 'bulletin' : 'apercu-bulletin'}-anglais-${id}.pdf`);
                   } catch (err) {
                     toast.error(err?.response?.data?.message ?? 'Impossible de télécharger le bulletin anglais');
                   } finally {

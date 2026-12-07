@@ -90,6 +90,40 @@ describe('ReportsService', () => {
   });
 
   describe('downloadPdf', () => {
+    it('downloads a published report on demand without requiring a stored PDF URL', async () => {
+      const publishedReport = {
+        ...reportCardFixture,
+        status: 'PUBLISHED',
+        securityCode: '2026T1-REPORT-CODE',
+        pdfUrl: null,
+        class: { ...classFixture, name: 'CM2', level: 'CM2', teacher: null },
+        student: {
+          ...studentFixture,
+          sex: 'M',
+          user: { name: 'Ama Kofi', profileImage: null },
+        },
+        grades: [],
+      };
+      prisma.reportCard.findFirst.mockResolvedValue(publishedReport as any);
+      prisma.reportCard.findMany.mockResolvedValue([]);
+      prisma.institution.findUnique.mockResolvedValue(institutionFixture as any);
+      prisma.gradeFiche.findMany.mockResolvedValue([]);
+      pdf.generateReportCardPdfBuffer.mockResolvedValue(Buffer.from('published PDF'));
+
+      const result = await service.downloadPdf(
+        publishedReport.id,
+        institutionFixture.id,
+        adminUserFixture.id,
+        Role.ADMIN,
+      );
+
+      expect(result.buffer).toEqual(Buffer.from('published PDF'));
+      expect(result.filename).toContain('bulletin-');
+      expect(pdf.generateReportCardPdfBuffer).toHaveBeenCalledWith(
+        expect.objectContaining({ draftPreview: false, englishOnly: false }),
+      );
+    });
+
     it('allows an admin to preview an unpublished primary English bulletin without creating a security code', async () => {
       const draftReport = {
         ...reportCardFixture,
