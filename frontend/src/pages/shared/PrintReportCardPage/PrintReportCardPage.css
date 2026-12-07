@@ -80,8 +80,7 @@
   transform: translate(-50%, -50%) rotate(-35deg);
   pointer-events: none;
   user-select: none;
-  /* Au-dessus du contenu (sinon masqué par les fonds blancs du tableau), mais très léger */
-  z-index: 50;
+  z-index: 0;
   overflow: visible;
   /* « multiply » = comme de l'encre : teinte fortement le blanc, le texte noir reste noir et lisible */
   mix-blend-mode: multiply;
@@ -444,6 +443,8 @@
    Le contenu est agrandi de 1/fit puis réduit de fit : il garde sa mise en page et remplit la
    feuille. Le filigrane reste hors de ce conteneur et garde sa taille. */
 .print-page__fit {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   flex: none;
