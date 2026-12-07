@@ -514,6 +514,20 @@ export default function PrintReportCardPage() {
           {isPrimary ? (
           <div className="pr-primary-row">
           <table className="pr-grades pr-grades--primary">
+            <colgroup>
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '5%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '5%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '8%' }} />
+            </colgroup>
             <thead>
               <tr className="pr-grades__head-top">
                 <th rowSpan={2} className="pr-grades__col-matiere">Matière</th>

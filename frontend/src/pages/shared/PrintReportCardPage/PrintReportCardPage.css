@@ -204,7 +204,12 @@
   margin-bottom: 4px;
   position: relative;
 }
-.pr-grades-wrap--primary { flex: 1 0 auto; min-height: auto; }
+.pr-grades-wrap--primary {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: auto;
+}
 .pr-grades {
   width: 100%;
   height: 100%;
@@ -500,12 +505,22 @@
 .prh__val--strong { color: #dc2626; font-size: 1.1em; font-weight: 900; }  /* Rang et moyenne générale en rouge */
 .prh__val--fail { color: #dc2626; }
 
-/* Primaire : 5 colonnes seulement, texte plus grand */
-.pr-grades--primary td, .pr-grades--primary th { font-size: 1.1em; padding-top: 5px; padding-bottom: 5px; }
-.pr-grades--primary .pr-grades__col-moy { font-size: 1.2em; }
+/* Primary table uses fixed column proportions so all 12 columns fill the printable A4 width. */
+.pr-grades--primary { table-layout: fixed; }
+.pr-grades--primary th,
+.pr-grades--primary td { min-width: 0; overflow-wrap: anywhere; }
+.pr-grades--primary td,
+.pr-grades--primary th { font-size: 0.92em; padding: 4px 2px; }
+.pr-grades--primary .pr-grades__col-matiere { min-width: 0; }
+.pr-grades--primary .pr-grades__col-num { min-width: 0; }
+.pr-grades--primary .pr-grades__col-moy { min-width: 0; font-size: 1.05em; }
+.pr-grades--primary .pr-grades__col-rang { min-width: 0; }
+.pr-grades--primary .pr-grades__col-appr { min-width: 0; width: auto; }
+.pr-grades--primary .pr-grades__col-prof { min-width: 0; }
+.pr-grades--primary .pr-grades__col-sig { min-width: 0; width: auto; }
 /* Primaire : anglais noté à part, sous le tableau (hors total et moyenne) */
 .pr-primary-row { display: flex; flex: 1 0 auto; flex-direction: column; gap: 6px; align-items: stretch; min-height: auto; }
-.pr-primary-row > .pr-grades { flex: 0 0 auto; width: 100%; height: auto; min-width: 0; }
+.pr-primary-row > .pr-grades { flex: 1 0 auto; width: 100%; height: auto; min-width: 0; }
 .pr-extra { width: 100%; flex-shrink: 0; background: #fff; border: 1.5px solid var(--bulletin-primary, #1e3a8a); border-radius: 3px; overflow: hidden; }
 .pr-extra__title { background: var(--bulletin-primary, #1e3a8a); color: #fff; font-weight: 900; font-size: 0.95em; padding: 3px 2px; letter-spacing: 0.5px; text-align: center; }
 .pr-extra__table { width: 100%; border-collapse: collapse; }

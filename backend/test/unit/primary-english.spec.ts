@@ -88,6 +88,8 @@ describe('primary school — English graded separately', () => {
       expect(out).toContain('class="pr-grades-wrap pr-grades-wrap--primary"');
       expect(table).toContain('Français');
       expect(table).not.toContain('Anglais');
+      expect(table.match(/<col style="width:/g)).toHaveLength(12);
+      expect(out).toContain('.pr-grades--primary { table-layout: fixed; }');
       expect(out).toContain('class="pr-extra"');
       expect(out.slice(tableEnd)).toContain('Anglais');
       expect(table).toContain('7,00 / 10'); // le français est une matière de coefficient 1, sur 10
