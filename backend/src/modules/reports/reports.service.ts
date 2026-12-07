@@ -11,7 +11,7 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import archiver = require('archiver');
 import { PrismaService } from '../../prisma/prisma.service';
 import { PdfService, isPrimaryLevel, isPrimaryEnglish, primaryTotals, nextTermStart, primarySubjectMax } from '../pdf/pdf.service';
-import { AttendanceService, resolveTermRange } from '../attendance/attendance.service';
+import { AttendanceService, resolveTermRange, TermAttendance } from '../attendance/attendance.service';
 import { suggestConduct, ConductSuggestion } from './conduct-suggestion';
 import {
   annualSettings, annualAverage as computeAnnualAverage, proposedDecision, expectedTermCount as termCountFor, rankWithTies, thresholdOnScale,
@@ -19,7 +19,8 @@ import {
 import { AiService } from '../ai/ai.service';
 
 const CONDUCT_LABELS_FR: Record<string, string> = {
-  TRES_BIEN: 'Très bien', BIEN: 'Bien', PASSABLE: 'Passable', MEDIOCRE: 'Médiocre',
+  TRES_BIEN: 'Très bien / Excellente', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
+  PASSABLE: 'Passable', MEDIOCRE: 'Médiocre', MAUVAISE: 'Mauvaise',
 };
 import { Role } from '../../common/enums/role.enum';
 import { CreateReportDto } from './dto/create-report.dto';
@@ -151,11 +152,33 @@ export class ReportsService {
    */
   private async conductSuggestions(
     institutionId: string,
-    reports: Array<{ id: string; studentId: string; academicYear: string; termType: any; termNumber: number;
-      attendanceAbsent?: number | null; attendanceLateMinutes?: number | null; warnings?: number | null }>,
+    reports: Array<{ id: string; studentId: string; classId: string; academicYear: string; termType: any; termNumber: number;
+      attendanceAbsent?: number | null; attendanceLate?: number | null; warnings?: number | null }>,
   ): Promise<Map<string, ConductSuggestion>> {
     const out = new Map<string, ConductSuggestion>();
     if (!reports.length) return out;
+
+    const attendancePeriods = new Map<string, {
+      classId: string; academicYear: string; termType: string; termNumber: number;
+    }>();
+    for (const r of reports) {
+      if (r.attendanceAbsent != null && r.attendanceLate != null) continue;
+      const period = {
+        classId: r.classId,
+        academicYear: r.academicYear,
+        termType: String(r.termType ?? 'TRIMESTRE'),
+        termNumber: r.termNumber,
+      };
+      attendancePeriods.set(JSON.stringify(period), period);
+    }
+    const attendanceByPeriod = new Map<string, Map<string, TermAttendance>>();
+    await Promise.all([...attendancePeriods.entries()].map(async ([key, period]) => {
+      const attendance = await this.attendance.computeTermAttendance(
+        period.classId, period.academicYear, period.termType, period.termNumber, institutionId,
+      );
+      attendanceByPeriod.set(key, attendance);
+    }));
+
     const inst = await this.prisma.institution.findUnique({ where: { id: institutionId }, select: { academicSettings: true } });
     // Période de chaque bulletin, puis dossier disciplinaire des élèves concernés sur l'ensemble
     const ranges = new Map(reports.map((r) => [r.id,
@@ -174,12 +197,19 @@ export class ReportsService {
       : [];
     for (const r of reports) {
       const range = ranges.get(r.id);
+      const periodKey = JSON.stringify({
+        classId: r.classId,
+        academicYear: r.academicYear,
+        termType: String(r.termType ?? 'TRIMESTRE'),
+        termNumber: r.termNumber,
+      });
+      const attendance = attendanceByPeriod.get(periodKey)?.get(r.studentId);
       const discipline = range
         ? records.filter((d) => d.studentId === r.studentId && d.date >= range.start && d.date.getTime() < range.end.getTime() + 86_400_000)
         : [];
       out.set(r.id, suggestConduct({
-        absentDays: r.attendanceAbsent,
-        lateMinutes: r.attendanceLateMinutes,
+        absentDays: r.attendanceAbsent ?? attendance?.absentDays,
+        lateCount: r.attendanceLate ?? attendance?.lateCount,
         warnings: r.warnings,
         discipline,
       }));

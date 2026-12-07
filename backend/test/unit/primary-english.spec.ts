@@ -85,6 +85,7 @@ describe('primary school — English graded separately', () => {
       const tableStart = out.indexOf('<table class="pr-grades pr-grades--primary"');
       const tableEnd = out.indexOf('</table>', tableStart) + '</table>'.length;
       const table = out.slice(tableStart, tableEnd);
+      expect(out).toContain('class="pr-grades-wrap pr-grades-wrap--primary"');
       expect(table).toContain('Français');
       expect(table).not.toContain('Anglais');
       expect(out).toContain('class="pr-extra"');
@@ -211,9 +212,15 @@ describe('primary school — English graded separately', () => {
     });
 
     it('secondary school: English stays a normal subject in the table', async () => {
-      const out = await html(data('3ème'));
+      const d: any = data('3ème');
+      d.grades = [
+        grade('SVT', 14, { coefficient: 4, weightedScore: 56 }),
+        grade('Anglais', 18, { coefficient: 2, weightedScore: 36 }),
+      ];
+      const out = await html(d);
       expect(out).not.toContain('class="pr-extra"');
       expect(out).toContain('Anglais');
+      expect(out).toMatch(/<td class="pr-grades__col-matiere">SVT<\/td>[\s\S]*?<td>4<\/td>/);
     });
   });
 });

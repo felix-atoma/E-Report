@@ -15,7 +15,8 @@ import './PrintReportCardPage.css';
 import { isPrimaryLevel } from '../../../utils/examKinds';
 
 const CONDUCT_LABELS = {
-  TRES_BIEN: 'Très Bien', BIEN: 'Bien', PASSABLE: 'Passable', MEDIOCRE: 'Médiocre',
+  TRES_BIEN: 'Très Bien / Excellente', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
+  PASSABLE: 'Passable', MEDIOCRE: 'Médiocre', MAUVAISE: 'Mauvaise',
 };
 
 function fmt(v) {
@@ -306,7 +307,7 @@ export default function PrintReportCardPage() {
   const isCm12 = /^\s*CM\s*[12]\s*$/i.test(level);
   const primaryCoefficient = (g) => isCe12 ? (ceCoef2(g) ? 2 : 1) : isCm12 ? (cmCoef2(g) ? 2 : 1) : 1;
   const subjectMax = (g) => primaryCoefficient(g) === 2 ? 20 : 10;
-  const displayCoefficient = (g) => primaryCoefficient(g);
+  const displayCoefficient = (g) => isPrimary ? primaryCoefficient(g) : g.coefficient;
   // Les matières anglaises sont imprimées dans le PDF anglais séparé.
   const isEnglish = (g) => {
     const code = (g.subject?.code ?? '').trim().toUpperCase().replace(/\s*\/\s*/g, '/');
@@ -509,7 +510,7 @@ export default function PrintReportCardPage() {
         </table>
 
         {/* ── Grades table ───────────────────────────────────────────────── */}
-        <div className="pr-grades-wrap">
+        <div className={`pr-grades-wrap${isPrimary ? ' pr-grades-wrap--primary' : ''}`}>
           {isPrimary ? (
           <div className="pr-primary-row">
           <table className="pr-grades pr-grades--primary">

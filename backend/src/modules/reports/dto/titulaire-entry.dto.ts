@@ -6,7 +6,7 @@ import {
 import { Type } from 'class-transformer';
 
 enum TermSystemDto { TRIMESTRE = 'TRIMESTRE', SEMESTRE = 'SEMESTRE', CUSTOM = 'CUSTOM' }
-enum ConductRatingDto { TRES_BIEN = 'TRES_BIEN', BIEN = 'BIEN', PASSABLE = 'PASSABLE', MEDIOCRE = 'MEDIOCRE' }
+enum ConductRatingDto { TRES_BIEN = 'TRES_BIEN', BIEN = 'BIEN', ASSEZ_BIEN = 'ASSEZ_BIEN', PASSABLE = 'PASSABLE', MEDIOCRE = 'MEDIOCRE', MAUVAISE = 'MAUVAISE' }
 
 export class TitulaireStudentEntryDto {
   @ApiProperty()

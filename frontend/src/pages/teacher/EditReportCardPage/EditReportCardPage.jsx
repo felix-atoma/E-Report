@@ -474,8 +474,10 @@ function EditReportCardPage() {
                 <option value="">— Non renseignée —</option>
                 <option value="TRES_BIEN">{t('conduct.TRES_BIEN')}</option>
                 <option value="BIEN">{t('conduct.BIEN')}</option>
+                <option value="ASSEZ_BIEN">{t('conduct.ASSEZ_BIEN')}</option>
                 <option value="PASSABLE">{t('conduct.PASSABLE')}</option>
                 <option value="MEDIOCRE">{t('conduct.MEDIOCRE')}</option>
+                <option value="MAUVAISE">{t('conduct.MAUVAISE')}</option>
               </select>
               {!report?.conductRating && report?.conductSuggestion && conduct === report.conductSuggestion.rating && (
                 <span className="edit-report__conduct-auto">✨ Proposée d'après : {report.conductSuggestion.reason}. Enregistrez pour la confirmer.</span>

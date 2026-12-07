@@ -22,7 +22,7 @@ import { isPrimaryLevel } from '../../../utils/examKinds';
 import './StudentProfilePage.css';
 
 const FEE_VARIANT      = { PAID: 'success', PARTIAL: 'warning', UNPAID: 'danger', EXEMPT: 'info' };
-const CONDUCT_VARIANT  = { TRES_BIEN: 'success', BIEN: 'info', PASSABLE: 'warning', MEDIOCRE: 'danger' };
+const CONDUCT_VARIANT  = { TRES_BIEN: 'success', BIEN: 'info', ASSEZ_BIEN: 'info', PASSABLE: 'warning', MEDIOCRE: 'danger', MAUVAISE: 'danger' };
 const REPORT_VARIANT   = { DRAFT: 'default', REVIEW: 'warning', PUBLISHED: 'success' };
 
 const DISC_TYPE_BG = {

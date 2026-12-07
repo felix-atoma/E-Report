@@ -20,8 +20,18 @@ const TERMS = [
 const CONDUCT_COLORS = {
   TRES_BIEN: '#10b981',
   BIEN:      '#3b82f6',
+  ASSEZ_BIEN: '#0891b2',
   PASSABLE:  '#f59e0b',
   MEDIOCRE:  '#ef4444',
+  MAUVAISE:  '#7f1d1d',
+};
+const CONDUCT_LABELS = {
+  TRES_BIEN: 'Très bien / Excellente',
+  BIEN: 'Bien',
+  ASSEZ_BIEN: 'Assez bien',
+  PASSABLE: 'Passable',
+  MEDIOCRE: 'Médiocre',
+  MAUVAISE: 'Mauvaise',
 };
 
 function currentAcademicYear() {
@@ -132,7 +142,7 @@ export default function TitulaireListScreen({ route, navigation }) {
                   {hasData ? (
                     <View style={[styles.statusBadge, { backgroundColor: conductColor + '20' }]}>
                       <Text style={[styles.statusText, { color: conductColor }]}>
-                        {conduct ?? 'Partiel'}
+                        {CONDUCT_LABELS[conduct] ?? conduct ?? 'Partiel'}
                       </Text>
                     </View>
                   ) : (

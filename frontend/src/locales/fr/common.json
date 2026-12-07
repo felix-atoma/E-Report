@@ -856,10 +856,12 @@
   },
 
   "conduct": {
-    "TRES_BIEN": "Très Bien",
+    "TRES_BIEN": "Très bien / Excellente",
     "BIEN":      "Bien",
+    "ASSEZ_BIEN": "Assez bien",
     "PASSABLE":  "Passable",
-    "MEDIOCRE":  "Médiocre"
+    "MEDIOCRE":  "Médiocre",
+    "MAUVAISE":  "Mauvaise"
   },
 
   "attendance": {
@@ -1667,10 +1669,12 @@
       "sanction": "Sanction :",
       "noRecords":"Aucun dossier disciplinaire enregistré.",
       "conduct": {
-        "TRES_BIEN": "Très Bien",
+        "TRES_BIEN": "Très bien / Excellente",
         "BIEN":      "Bien",
+        "ASSEZ_BIEN": "Assez bien",
         "PASSABLE":  "Passable",
-        "MEDIOCRE":  "Médiocre"
+        "MEDIOCRE":  "Médiocre",
+        "MAUVAISE":  "Mauvaise"
       },
       "types": {
         "WARNING":     "Avertissement",

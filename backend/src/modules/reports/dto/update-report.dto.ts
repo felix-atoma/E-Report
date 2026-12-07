@@ -4,8 +4,10 @@ import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-
 enum ConductRatingDto {
   TRES_BIEN = 'TRES_BIEN',
   BIEN = 'BIEN',
+  ASSEZ_BIEN = 'ASSEZ_BIEN',
   PASSABLE = 'PASSABLE',
   MEDIOCRE = 'MEDIOCRE',
+  MAUVAISE = 'MAUVAISE',
 }
 
 export class UpdateReportDto {

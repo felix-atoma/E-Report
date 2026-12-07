@@ -13,10 +13,12 @@ import Card from '../../components/common/Card';
 import { fontSize, fontWeight, radius, spacing } from '../../theme';
 
 const CONDUCT_OPTIONS = [
-  { value: 'TRES_BIEN', label: 'Très Bien', color: '#10b981' },
+  { value: 'TRES_BIEN', label: 'Très Bien / Excellente', color: '#10b981' },
   { value: 'BIEN',      label: 'Bien',      color: '#3b82f6' },
+  { value: 'ASSEZ_BIEN', label: 'Assez bien', color: '#0891b2' },
   { value: 'PASSABLE',  label: 'Passable',  color: '#f59e0b' },
   { value: 'MEDIOCRE',  label: 'Médiocre',  color: '#ef4444' },
+  { value: 'MAUVAISE',  label: 'Mauvaise', color: '#7f1d1d' },
 ];
 
 function NumInput({ label, value, onChange, colors }) {

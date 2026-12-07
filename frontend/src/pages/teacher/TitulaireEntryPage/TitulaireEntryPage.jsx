@@ -13,8 +13,8 @@ import Loading from '../../../components/common/Loading/Loading';
 import './TitulaireEntryPage.css';
 
 const CONDUCT_COLOR = {
-  TRES_BIEN: '#16a34a', BIEN: '#0284c7',
-  PASSABLE: '#d97706',  MEDIOCRE: '#dc2626',
+  TRES_BIEN: '#16a34a', BIEN: '#0284c7', ASSEZ_BIEN: '#0891b2',
+  PASSABLE: '#d97706', MEDIOCRE: '#dc2626', MAUVAISE: '#7f1d1d',
 };
 
 function SmallInput({ value, onChange, type = 'number', placeholder = '—', width = 56 }) {
@@ -63,8 +63,10 @@ export default function TitulaireEntryPage() {
     { value: '',          label: '—' },
     { value: 'TRES_BIEN', label: t('conduct.TRES_BIEN') },
     { value: 'BIEN',      label: t('conduct.BIEN') },
+    { value: 'ASSEZ_BIEN', label: t('conduct.ASSEZ_BIEN') },
     { value: 'PASSABLE',  label: t('conduct.PASSABLE') },
     { value: 'MEDIOCRE',  label: t('conduct.MEDIOCRE') },
+    { value: 'MAUVAISE',  label: t('conduct.MAUVAISE') },
   ];
 
   const [term, setTerm]     = useState(1);

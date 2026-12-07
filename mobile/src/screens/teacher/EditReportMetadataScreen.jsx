@@ -12,10 +12,12 @@ import Button from '../../components/common/Button';
 import { fontSize, fontWeight, radius, spacing } from '../../theme';
 
 const CONDUCT_OPTIONS = [
-  { value: 'TRES_BIEN', label: 'Très bien',  color: '#10b981' },
+  { value: 'TRES_BIEN', label: 'Très bien / Excellente', color: '#10b981' },
   { value: 'BIEN',      label: 'Bien',       color: '#3b82f6' },
+  { value: 'ASSEZ_BIEN', label: 'Assez bien', color: '#0891b2' },
   { value: 'PASSABLE',  label: 'Passable',   color: '#f59e0b' },
   { value: 'MEDIOCRE',  label: 'Médiocre',   color: '#ef4444' },
+  { value: 'MAUVAISE',  label: 'Mauvaise',   color: '#7f1d1d' },
 ];
 
 export default function EditReportMetadataScreen({ route, navigation }) {
@@ -37,8 +39,8 @@ export default function EditReportMetadataScreen({ route, navigation }) {
         const r = res.data.data;
         setTeacherComment(r.teacherComment ?? '');
         setPrincipalComment(r.principalComment ?? '');
-        setConduct(r.conduct ?? '');
-        setAbsences(r.absences != null ? String(r.absences) : '');
+        setConduct(r.conductRating ?? '');
+        setAbsences(r.attendanceAbsentHours != null ? String(r.attendanceAbsentHours) : '');
       } catch { /* silent */ }
       finally { setLoading(false); }
     })();
@@ -50,8 +52,8 @@ export default function EditReportMetadataScreen({ route, navigation }) {
       await reportsService.update(reportId, {
         teacherComment: teacherComment.trim() || null,
         principalComment: principalComment.trim() || null,
-        conduct: conduct || null,
-        absences: absences ? parseInt(absences, 10) : null,
+        conductRating: conduct || null,
+        attendanceAbsentHours: absences ? parseInt(absences, 10) : null,
       });
       Alert.alert('Enregistré', 'Les informations ont été mises à jour.', [
         { text: 'OK', onPress: () => navigation.goBack() },

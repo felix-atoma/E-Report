@@ -129,8 +129,10 @@ enum DayOfWeek {
 enum ConductRating {
   TRES_BIEN
   BIEN
+  ASSEZ_BIEN
   PASSABLE
   MEDIOCRE
+  MAUVAISE
 }
 
 enum AnnouncementAudience {

@@ -776,10 +776,12 @@
   },
 
   "conduct": {
-    "TRES_BIEN": "Very Good",
+    "TRES_BIEN": "Very good / Excellent",
     "BIEN":      "Good",
+    "ASSEZ_BIEN": "Fairly good",
     "PASSABLE":  "Fair",
-    "MEDIOCRE":  "Poor"
+    "MEDIOCRE":  "Poor",
+    "MAUVAISE":  "Very poor"
   },
 
   "attendance": {
@@ -1585,10 +1587,12 @@
       "sanction": "Sanction:",
       "noRecords":"No disciplinary records found.",
       "conduct": {
-        "TRES_BIEN": "Very Good",
+        "TRES_BIEN": "Very good / Excellent",
         "BIEN":      "Good",
+        "ASSEZ_BIEN": "Fairly good",
         "PASSABLE":  "Fair",
-        "MEDIOCRE":  "Poor"
+        "MEDIOCRE":  "Poor",
+        "MAUVAISE":  "Very poor"
       },
       "types": {
         "WARNING":     "Warning",

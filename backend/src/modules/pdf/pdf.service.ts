@@ -31,10 +31,12 @@ async function getBrowser() {
 }
 
 const CONDUCT_LABELS: Record<string, string> = {
-  TRES_BIEN: 'Très Bien',
+  TRES_BIEN: 'Très Bien / Excellente',
   BIEN: 'Bien',
+  ASSEZ_BIEN: 'Assez bien',
   PASSABLE: 'Passable',
   MEDIOCRE: 'Médiocre',
+  MAUVAISE: 'Mauvaise',
 };
 
 /**
