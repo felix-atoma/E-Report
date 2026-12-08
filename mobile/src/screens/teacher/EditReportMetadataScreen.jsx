@@ -9,6 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { reportsService } from '../../services/reportsService';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
+import AppreciationTemplatePicker from '../../components/reports/AppreciationTemplatePicker';
 import { fontSize, fontWeight, radius, spacing } from '../../theme';
 
 const CONDUCT_OPTIONS = [
@@ -28,6 +29,8 @@ export default function EditReportMetadataScreen({ route, navigation }) {
   const [principalComment, setPrincipalComment] = useState('');
   const [conduct, setConduct] = useState('');
   const [absences, setAbsences] = useState('');
+  const [reportSex, setReportSex] = useState(null);
+  const [reportAverage, setReportAverage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
 
@@ -41,6 +44,8 @@ export default function EditReportMetadataScreen({ route, navigation }) {
         setPrincipalComment(r.principalComment ?? '');
         setConduct(r.conductRating ?? '');
         setAbsences(r.attendanceAbsentHours != null ? String(r.attendanceAbsentHours) : '');
+        setReportSex(r.student?.sex ?? r.studentSex ?? null);
+        setReportAverage(r.average ?? r.generalAverage ?? null);
       } catch { /* silent */ }
       finally { setLoading(false); }
     })();
@@ -115,6 +120,11 @@ export default function EditReportMetadataScreen({ route, navigation }) {
           {/* Teacher comment */}
           <Card>
             <Text style={[styles.label, { color: colors.text }]}>Observation du professeur titulaire</Text>
+            <AppreciationTemplatePicker
+              sex={reportSex}
+              average={reportAverage}
+              onSelect={setTeacherComment}
+            />
             <TextInput
               value={teacherComment}
               onChangeText={setTeacherComment}

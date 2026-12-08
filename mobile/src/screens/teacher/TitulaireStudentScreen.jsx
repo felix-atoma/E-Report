@@ -10,6 +10,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { reportsService } from '../../services/reportsService';
 import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
+import AppreciationTemplatePicker from '../../components/reports/AppreciationTemplatePicker';
 import { fontSize, fontWeight, radius, spacing } from '../../theme';
 
 const CONDUCT_OPTIONS = [
@@ -48,6 +49,8 @@ export default function TitulaireStudentScreen({ route, navigation }) {
     conductRating: '',
     teacherComment: '',
   });
+  const [reportSex, setReportSex] = useState(null);
+  const [reportAverage, setReportAverage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
 
@@ -57,6 +60,8 @@ export default function TitulaireStudentScreen({ route, navigation }) {
       try {
         const res = await reportsService.getById(reportId);
         const r   = res.data.data ?? {};
+        setReportSex(r.student?.sex ?? r.studentSex ?? null);
+        setReportAverage(r.average ?? r.generalAverage ?? null);
         setForm({
           attendanceDays:        String(r.attendanceDays        ?? ''),
           attendancePresent:     String(r.attendancePresent     ?? ''),
@@ -171,6 +176,11 @@ export default function TitulaireStudentScreen({ route, navigation }) {
           {/* Teacher comment */}
           <Card>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Observation du professeur titulaire</Text>
+            <AppreciationTemplatePicker
+              sex={reportSex}
+              average={reportAverage}
+              onSelect={(phrase) => set('teacherComment')(phrase)}
+            />
             <TextInput
               value={form.teacherComment}
               onChangeText={set('teacherComment')}
