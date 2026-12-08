@@ -127,8 +127,9 @@ export function teacherCommentBandFor(average) {
   return BANDS.find(({ min }) => score >= min) ?? null;
 }
 
-export function teacherCommentTemplatesFor(sex, average) {
-  const band = teacherCommentBandFor(average);
+export function teacherCommentTemplatesFor(sex, average, averageScale = 20) {
+  const averageOn20 = average == null ? null : Number(average) * (averageScale === 10 ? 2 : 1);
+  const band = teacherCommentBandFor(averageOn20);
   if (!band) return {};
   const phrases = sex === 'F' ? band.female : sex === 'M' ? band.male : band.neutral;
   return { [band.title]: phrases };

@@ -30,6 +30,11 @@ describe('teacher report comment bands', () => {
     expect(Object.keys(teacherCommentTemplatesFor('F', 14))[0]).toContain('14 à 16,99');
   });
 
+  it('uses the same comment bands for equivalent averages on 10 and 20', () => {
+    expect(teacherCommentTemplatesFor('F', 8, 10)).toEqual(teacherCommentTemplatesFor('F', 16));
+    expect(teacherCommentTemplatesFor('F', 8.5, 10)).toEqual(teacherCommentTemplatesFor('F', 17));
+  });
+
   it('does not offer score-based comments without an average', () => {
     expect(teacherCommentBandFor(null)).toBeNull();
     expect(teacherCommentTemplatesFor('F', null)).toEqual({});

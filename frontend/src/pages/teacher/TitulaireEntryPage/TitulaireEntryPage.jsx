@@ -7,6 +7,7 @@ import { classesService } from '../../../services/classesService';
 import { reportsService } from '../../../services/reportsService';
 import { attendanceService } from '../../../services/attendanceService';
 import { teacherCommentTemplatesFor } from '../../../utils/reportCommentTemplates';
+import { isPrimaryLevel } from '../../../utils/examKinds';
 import { AuthContext } from '../../../context/AuthContext';
 import AppShell from '../../../components/layout/AppShell/AppShell';
 import PageHeader from '../../../components/layout/PageHeader/PageHeader';
@@ -444,7 +445,8 @@ export default function TitulaireEntryPage() {
                 const reportAverage = rc?.overallAverage ?? rc?.average ?? rc?.generalAverage;
                 const observationTemplates = teacherCommentTemplatesFor(
                   s?.sex,
-                  reportAverage == null ? null : Number(reportAverage),
+                  reportAverage,
+                  isPrimaryLevel(cls?.level) ? 10 : 20,
                 );
 
                 return (
