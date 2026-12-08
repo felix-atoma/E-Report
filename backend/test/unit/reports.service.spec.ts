@@ -516,4 +516,38 @@ describe('ReportsService', () => {
       expect(result[0].observationAverage).toBe(16);
     });
   });
+
+  describe('findOne — report card mention', () => {
+    it.each([
+      [11, 'Passable'],
+      [12, 'Assez Bien'],
+    ])('derives the %s mention from grades before publication', async (average, expectedMention) => {
+      const report = {
+        ...reportCardFixture,
+        overallAverage: null,
+        mention: null,
+        grades: [{
+          score: average,
+          moyenneMatiere: average,
+          coefficient: 1,
+          weightedScore: average,
+          subject: { nameFr: 'Mathématiques', maxScore: 20, category: null },
+        }],
+        student: { ...studentFixture, user: { name: 'Ama Kofi', profileImage: null }, parent: null },
+        class: { ...classFixture, teacher: null, subjects: [] },
+        createdBy: null,
+      };
+      prisma.reportCard.findFirst.mockResolvedValue(report as any);
+      jest.spyOn(service as any, 'titulaireSignature').mockResolvedValue(null);
+      jest.spyOn(service as any, 'directorSex').mockResolvedValue(null);
+      jest.spyOn(service as any, 'termRecap').mockResolvedValue(null);
+      jest.spyOn(service as any, 'conductSuggestions').mockResolvedValue(new Map());
+      jest.spyOn(service as any, 'autoAttendanceFill').mockResolvedValue({});
+
+      const result = await service.findOne(report.id, institutionFixture.id, adminUserFixture.id, Role.ADMIN);
+
+      expect(result.overallAverage).toBe(average);
+      expect(result.mention).toBe(expectedMention);
+    });
+  });
 });

@@ -598,7 +598,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   <div class="pr-comments">
     <div class="pr-comment-box">
       <div class="pr-comment-box__label">Appréciations du Professeur Principal</div>
-      <div class="pr-comment-box__text">{{#if report.teacherComment}}« {{report.teacherComment}} »{{else}}<span class="pr-comment-box__empty">&nbsp;</span>{{/if}}</div>
+      <div class="pr-comment-box__text">{{#if report.mention}}<strong>{{report.mention}}</strong>{{#if report.teacherComment}} — {{/if}}{{/if}}{{#if report.teacherComment}}« {{report.teacherComment}} »{{else}}{{#unless report.mention}}<span class="pr-comment-box__empty">&nbsp;</span>{{/unless}}{{/if}}</div>
     </div>
   </div>
 

@@ -293,9 +293,21 @@ export class ReportsService {
       ? (await this.conductSuggestions(institutionId, [report as any])).get(report.id) ?? null
       : null;
     const termRecap = await this.termRecap({ ...report, classLevel: report.class?.level }, institutionId);
+    const overallAverage = report.overallAverage ?? this.computeOverallAverage(report.grades as any, report.class?.level);
+    const mention = report.mention ?? (overallAverage == null ? null : computeMention(overallAverage, report.class?.level));
     // Avant publication, l'aperçu montre déjà les absences / retards calculés depuis les appels
     const attendanceFill = report.status !== 'PUBLISHED' ? await this.autoAttendanceFill(report as any, institutionId) : {};
-    return { ...report, ...attendanceFill, classTeacherSignature, directorSex, nextTerm, conductSuggestion, termRecap };
+    return {
+      ...report,
+      overallAverage,
+      mention,
+      ...attendanceFill,
+      classTeacherSignature,
+      directorSex,
+      nextTerm,
+      conductSuggestion,
+      termRecap,
+    };
   }
 
   private async directorSex(institutionId: string): Promise<string | null> {
