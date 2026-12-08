@@ -441,6 +441,11 @@ export default function TitulaireEntryPage() {
                 const e = entries[studentId] ?? {};
                 const rc = reportsByStudentId.get(studentId);
                 const auto = autoFor(studentId);
+                const reportAverage = rc?.overallAverage ?? rc?.average ?? rc?.generalAverage;
+                const observationTemplates = teacherCommentTemplatesFor(
+                  s?.sex,
+                  reportAverage == null ? null : Number(reportAverage),
+                );
 
                 return (
                   <tr key={studentId} className={rc ? '' : 'tit__tr--new'}>
@@ -495,7 +500,7 @@ export default function TitulaireEntryPage() {
                           aria-label={`Observations types pour ${s?.user?.name ?? s?.admissionNumber ?? 'élève'}`}
                           onChange={(ev) => { if (ev.target.value) setField(studentId, 'teacherComment', ev.target.value); }}>
                           <option value="">Choisir une observation type…</option>
-                          {Object.entries(teacherCommentTemplatesFor(s?.sex, Number(rc?.average ?? rc?.generalAverage) || null)).map(([group, phrases]) => (
+                          {Object.entries(observationTemplates).map(([group, phrases]) => (
                             <optgroup key={group} label={group}>{phrases.map((phrase) => <option key={phrase} value={phrase}>{phrase}</option>)}</optgroup>
                           ))}
                         </select>
