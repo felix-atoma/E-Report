@@ -128,22 +128,37 @@ export class ReportsService {
     if (filters.academicYear) where.academicYear = filters.academicYear;
     if (filters.termNumber) where.termNumber = filters.termNumber;
 
+    const includeObservationGrades = !!(filters.classId && filters.academicYear && filters.termNumber);
     const reports = await this.prisma.reportCard.findMany({
       where,
       include: {
         student: { include: { user: { select: { name: true } } } },
         class: { select: { id: true, name: true, level: true } },
         createdBy: { select: { id: true, name: true } },
+        ...(includeObservationGrades ? {
+          grades: { select: { score: true, coefficient: true } },
+        } : {}),
       },
       orderBy: [{ academicYear: 'desc' }, { termNumber: 'desc' }, { student: { admissionNumber: 'asc' } }],
+    });
+    const reportsWithObservationAverages = reports.map((report) => {
+      const grades = 'grades' in report ? report.grades : [];
+      const validGrades = grades.filter((grade) => grade.score != null && grade.coefficient != null);
+      const totalCoefficient = validGrades.reduce((sum, grade) => sum + grade.coefficient, 0);
+      const observationAverage = totalCoefficient > 0
+        ? Math.round(validGrades.reduce((sum, grade) => sum + grade.score * grade.coefficient, 0) / totalCoefficient * 100) / 100
+        : report.overallAverage == null
+          ? null
+          : Number(report.overallAverage) * (isPrimaryLevel(report.class.level) ? 2 : 1);
+      return { ...report, observationAverage };
     });
 
     // Page du titulaire (une classe, un trimestre) : conduite proposée pour chaque élève
     if ((role === Role.TEACHER || role === Role.ADMIN) && filters.classId && filters.termNumber && reports.length) {
       const suggestions = await this.conductSuggestions(institutionId, reports);
-      return reports.map((r) => ({ ...r, conductSuggestion: suggestions.get(r.id) ?? null }));
+      return reportsWithObservationAverages.map((r) => ({ ...r, conductSuggestion: suggestions.get(r.id) ?? null }));
     }
-    return reports;
+    return reportsWithObservationAverages;
   }
 
   /**

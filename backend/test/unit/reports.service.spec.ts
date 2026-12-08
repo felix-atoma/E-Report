@@ -488,5 +488,32 @@ describe('ReportsService', () => {
         }),
       );
     });
+
+    it('returns a partial weighted average for titulaire observation templates', async () => {
+      prisma.student.findMany.mockResolvedValue([{ id: studentFixture.id }]);
+      prisma.reportCard.findMany.mockResolvedValue([{
+        ...reportCardFixture,
+        overallAverage: null,
+        class: { id: classFixture.id, name: classFixture.name, level: classFixture.level },
+        grades: [
+          { score: 15, coefficient: 2 },
+          { score: 18, coefficient: 1 },
+        ],
+      }] as any);
+
+      const result = await service.findAll(
+        institutionFixture.id,
+        parentUserFixture.id,
+        Role.PARENT,
+        { classId: classFixture.id, academicYear: '2024-2025', termNumber: 1 },
+      );
+
+      expect(prisma.reportCard.findMany).toHaveBeenCalledWith(expect.objectContaining({
+        include: expect.objectContaining({
+          grades: { select: { score: true, coefficient: true } },
+        }),
+      }));
+      expect(result[0].observationAverage).toBe(16);
+    });
   });
 });

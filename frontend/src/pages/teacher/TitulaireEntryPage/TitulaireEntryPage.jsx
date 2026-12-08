@@ -442,11 +442,14 @@ export default function TitulaireEntryPage() {
                 const e = entries[studentId] ?? {};
                 const rc = reportsByStudentId.get(studentId);
                 const auto = autoFor(studentId);
-                const reportAverage = rc?.overallAverage ?? rc?.average ?? rc?.generalAverage;
+                const hasObservationAverage = rc?.observationAverage != null;
+                const reportAverage = hasObservationAverage
+                  ? rc.observationAverage
+                  : rc?.overallAverage ?? rc?.average ?? rc?.generalAverage;
                 const observationTemplates = teacherCommentTemplatesFor(
                   s?.sex,
                   reportAverage,
-                  isPrimaryLevel(cls?.level) ? 10 : 20,
+                  hasObservationAverage || !isPrimaryLevel(cls?.level) ? 20 : 10,
                 );
 
                 return (
@@ -498,7 +501,7 @@ export default function TitulaireEntryPage() {
                     </td>
                     <td className="tit__td tit__td--comment">
                       <div className="tit__comment-cell">
-                        <select className="tit__template-select" value="" disabled={!rc || rc.status === 'PUBLISHED'}
+                        <select className="tit__template-select" value="" disabled={reportAverage == null || rc?.status === 'PUBLISHED'}
                           aria-label={`Observations types pour ${s?.user?.name ?? s?.admissionNumber ?? 'élève'}`}
                           onChange={(ev) => { if (ev.target.value) setField(studentId, 'teacherComment', ev.target.value); }}>
                           <option value="">Choisir une observation type…</option>
