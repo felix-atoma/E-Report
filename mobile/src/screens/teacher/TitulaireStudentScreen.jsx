@@ -170,7 +170,7 @@ export default function TitulaireStudentScreen({ route, navigation }) {
 
           {/* Teacher comment */}
           <Card>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Appréciation du titulaire</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Observation du professeur titulaire</Text>
             <TextInput
               value={form.teacherComment}
               onChangeText={set('teacherComment')}

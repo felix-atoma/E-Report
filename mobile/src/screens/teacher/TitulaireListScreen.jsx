@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator, FlatList, RefreshControl,
-  StyleSheet, Text, TouchableOpacity, View,
+  StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -46,6 +46,8 @@ export default function TitulaireListScreen({ route, navigation }) {
   const [termNum, setTermNum]   = useState(1);
   const [students, setStudents] = useState([]);
   const [reportMap, setReportMap] = useState({});  // studentId → report
+  const [search, setSearch] = useState('');
+  const [observationFilter, setObservationFilter] = useState('all');
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const academicYear = currentAcademicYear();
@@ -67,6 +69,21 @@ export default function TitulaireListScreen({ route, navigation }) {
   useFocusEffect(load);
 
   const filled = students.filter((s) => reportMap[s.id]?.conductRating).length;
+  const visibleStudents = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase('fr');
+    return students.filter((student) => {
+      const report = reportMap[student.id];
+      const comment = report?.teacherComment ?? '';
+      const name = student.user?.name ?? student.admissionNumber ?? '';
+      if (needle) {
+        const searchable = [name, student.admissionNumber, comment].filter(Boolean).join(' ').toLocaleLowerCase('fr');
+        if (!searchable.includes(needle)) return false;
+      }
+      if (observationFilter === 'missing' && comment.trim()) return false;
+      if (observationFilter === 'complete' && !comment.trim()) return false;
+      return true;
+    });
+  }, [students, reportMap, search, observationFilter]);
 
   return (
     <SafeAreaView edges={['bottom']} style={[styles.safe, { backgroundColor: colors.bgSubtle }]}>
@@ -88,11 +105,47 @@ export default function TitulaireListScreen({ route, navigation }) {
         </Text>
       </View>
 
+      <View style={[styles.filterBar, { backgroundColor: colors.bg, borderBottomColor: colors.border }]}>
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Rechercher un élève ou une observation..."
+          placeholderTextColor={colors.textMuted}
+          style={[styles.searchInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.bgSubtle }]}
+        />
+        <View style={styles.filterRow}>
+          {[
+            { value: 'all', label: 'Tous' },
+            { value: 'missing', label: 'À compléter' },
+            { value: 'complete', label: 'Renseignées' },
+          ].map((option) => (
+            <TouchableOpacity
+              key={option.value}
+              onPress={() => setObservationFilter(option.value)}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: observationFilter === option.value ? colors.primary : colors.bgMuted,
+                  borderColor: observationFilter === option.value ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.filterChipText, { color: observationFilter === option.value ? '#fff' : colors.textMuted }]}>
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <Text style={[styles.resultCount, { color: colors.textMuted }]}>
+          {visibleStudents.length}/{students.length} élève(s)
+        </Text>
+      </View>
+
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
       ) : (
         <FlatList
-          data={students}
+          data={visibleStudents}
           keyExtractor={(s) => s.id}
           refreshControl={
             <RefreshControl refreshing={refreshing}
@@ -137,6 +190,11 @@ export default function TitulaireListScreen({ route, navigation }) {
                   <Text style={[styles.studentMeta, { color: colors.textMuted }]}>
                     N° {item.admissionNumber}
                   </Text>
+                  {!!report?.teacherComment && (
+                    <Text numberOfLines={1} style={[styles.observationPreview, { color: colors.textMuted }]}>
+                      {report.teacherComment}
+                    </Text>
+                  )}
                 </View>
                 <View style={styles.statusCol}>
                   {hasData ? (
@@ -166,6 +224,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     padding: spacing.md, borderBottomWidth: 1,
   },
+  filterBar: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderBottomWidth: 1,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: fontSize.sm,
+  },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  filterChip: {
+    borderWidth: 1,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  filterChipText: { fontSize: fontSize.xs, fontWeight: fontWeight.semibold },
+  resultCount: { fontSize: fontSize.xs },
   termBtn: {
     paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.md,
     borderRadius: radius.full, borderWidth: 1.5,
@@ -184,6 +263,7 @@ const styles = StyleSheet.create({
   studentInfo: { flex: 1, paddingVertical: spacing.md },
   studentName: { fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
   studentMeta: { fontSize: fontSize.xs, marginTop: 2 },
+  observationPreview: { fontSize: fontSize.xs, marginTop: 3 },
   statusCol: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   statusBadge: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.full },
   statusText: { fontSize: fontSize.xs, fontWeight: fontWeight.semibold },

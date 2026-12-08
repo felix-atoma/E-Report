@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { classesService } from '../../../services/classesService';
 import { reportsService } from '../../../services/reportsService';
 import { attendanceService } from '../../../services/attendanceService';
+import { teacherCommentTemplatesFor } from '../../../utils/reportCommentTemplates';
 import { AuthContext } from '../../../context/AuthContext';
 import AppShell from '../../../components/layout/AppShell/AppShell';
 import PageHeader from '../../../components/layout/PageHeader/PageHeader';
@@ -72,6 +73,8 @@ export default function TitulaireEntryPage() {
   const [term, setTerm]     = useState(1);
   const [entries, setEntries] = useState({});    // { studentId: { ...fields } }
   const [initialized, setInitialized] = useState(new Set());
+  const [studentSearch, setStudentSearch] = useState('');
+  const [appreciationFilter, setAppreciationFilter] = useState('all');
 
   // Reset form when term changes so previous term's values don't bleed in
   useEffect(() => {
@@ -161,6 +164,26 @@ export default function TitulaireEntryPage() {
     () => new Map(reports.map((r) => [r.studentId, r])),
     [reports],
   );
+
+  const visibleStudents = useMemo(() => students.filter((cs) => {
+    const studentId = cs.student?.id;
+    const student = cs.student;
+    const name = student?.user?.name ?? student?.admissionNumber ?? '';
+    const report = reportsByStudentId.get(studentId);
+    const comment = entries[studentId]?.teacherComment ?? report?.teacherComment ?? '';
+    if (studentSearch) {
+      const needle = studentSearch.toLocaleLowerCase('fr');
+      const searchable = [name, student?.admissionNumber, comment]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase('fr');
+      if (!searchable.includes(needle)) return false;
+    }
+    if (appreciationFilter === 'missing' && comment.trim()) return false;
+    if (appreciationFilter === 'complete' && !comment.trim()) return false;
+    if (appreciationFilter === 'no-report' && report) return false;
+    return true;
+  }), [students, reportsByStudentId, entries, studentSearch, appreciationFilter]);
 
   students.forEach((cs) => {
     const studentId = cs.student?.id;
@@ -318,6 +341,18 @@ export default function TitulaireEntryPage() {
         </button>
       </div>
 
+      <div className="tit__filters" aria-label="Filtres des élèves">
+        <input className="tit__filter-input" type="search" value={studentSearch}
+          onChange={(e) => setStudentSearch(e.target.value)} placeholder="Rechercher un élève ou une observation…" aria-label="Rechercher un élève ou une observation" />
+        <select className="tit__filter-select" value={appreciationFilter} onChange={(e) => setAppreciationFilter(e.target.value)} aria-label="Filtrer par appréciation">
+          <option value="all">Tous les élèves</option>
+          <option value="missing">Observation à compléter</option>
+          <option value="complete">Observation renseignée</option>
+          <option value="no-report">Bulletin non créé</option>
+        </select>
+        <span className="tit__filter-count">{visibleStudents.length} / {students.length} élève(s)</span>
+      </div>
+
       {status && (
         status.allSigned ? (
           <div className="tit__status tit__status--ready">
@@ -395,11 +430,11 @@ export default function TitulaireEntryPage() {
                 <th className="tit__th">Fél.</th>
                 <th className="tit__th">T. honneur</th>
                 <th className="tit__th tit__th--conduct">Conduite</th>
-                <th className="tit__th tit__th--comment">Observation</th>
+                <th className="tit__th tit__th--comment">Observation du professeur titulaire</th>
               </tr>
             </thead>
             <tbody>
-              {students.map((cs) => {
+              {visibleStudents.map((cs) => {
                 const s = cs.student;
                 const studentId = s?.id;
                 if (!studentId) return null;
@@ -456,10 +491,18 @@ export default function TitulaireEntryPage() {
                     </td>
                     <td className="tit__td tit__td--comment">
                       <div className="tit__comment-cell">
+                        <select className="tit__template-select" value="" disabled={!rc || rc.status === 'PUBLISHED'}
+                          aria-label={`Observations types pour ${s?.user?.name ?? s?.admissionNumber ?? 'élève'}`}
+                          onChange={(ev) => { if (ev.target.value) setField(studentId, 'teacherComment', ev.target.value); }}>
+                          <option value="">Choisir une observation type…</option>
+                          {Object.entries(teacherCommentTemplatesFor(s?.sex, Number(rc?.average ?? rc?.generalAverage) || null)).map(([group, phrases]) => (
+                            <optgroup key={group} label={group}>{phrases.map((phrase) => <option key={phrase} value={phrase}>{phrase}</option>)}</optgroup>
+                          ))}
+                        </select>
                         <textarea
                           className="tit__comment-input"
                           rows={2}
-                          placeholder="Observation du titulaire…"
+                          placeholder="Observation du professeur titulaire…"
                           value={e.teacherComment ?? ''}
                           onChange={(ev) => setField(studentId, 'teacherComment', ev.target.value)}
                         />

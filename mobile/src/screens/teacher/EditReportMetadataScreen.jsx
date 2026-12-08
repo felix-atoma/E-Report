@@ -114,7 +114,7 @@ export default function EditReportMetadataScreen({ route, navigation }) {
 
           {/* Teacher comment */}
           <Card>
-            <Text style={[styles.label, { color: colors.text }]}>Appréciation du professeur principal</Text>
+            <Text style={[styles.label, { color: colors.text }]}>Observation du professeur titulaire</Text>
             <TextInput
               value={teacherComment}
               onChangeText={setTeacherComment}

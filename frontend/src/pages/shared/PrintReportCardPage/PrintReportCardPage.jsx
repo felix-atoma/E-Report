@@ -807,7 +807,7 @@ export default function PrintReportCardPage() {
         {/* ── Comments ───────────────────────────────────────────────────── */}
         <div className="pr-comments">
           <div className="pr-comment-box">
-            <div className="pr-comment-box__label">Appréciations du Professeur Principal</div>
+            <div className="pr-comment-box__label">Observation du Professeur Titulaire</div>
             <div className="pr-comment-box__text">
               {report.teacherComment ? `« ${report.teacherComment} »` : <span className="pr-comment-box__empty">&nbsp;</span>}
             </div>

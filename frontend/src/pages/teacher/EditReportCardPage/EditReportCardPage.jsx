@@ -435,7 +435,7 @@ function EditReportCardPage() {
 
           <Card className="edit-report__comment-card">
             <div className="edit-report__comment-header">
-              <h3 className="edit-report__section-title">Appréciation du professeur principal</h3>
+              <h3 className="edit-report__section-title">Observation du professeur titulaire</h3>
               <div className="edit-report__comment-actions">
                 <TemplatesPicker
                   onSelect={(phrase) => { setComment(phrase); setDirty(true); }}

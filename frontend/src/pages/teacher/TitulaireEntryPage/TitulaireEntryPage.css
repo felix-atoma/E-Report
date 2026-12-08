@@ -211,7 +211,13 @@
   font-size: .85rem; cursor: pointer; font-family: inherit; }
 
 /* Observation du titulaire : texte + proposition IA + relecture du bulletin */
+.tit__filters { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; margin: 0 0 .85rem; }
+.tit__filter-input, .tit__filter-select, .tit__template-select { min-height: 36px; border: 1px solid #d1d5db; border-radius: 7px; background: #fff; padding: .4rem .6rem; font: inherit; color: #374151; }
+.tit__filter-input { width: min(100%, 280px); }
+.tit__filter-count { color: #6b7280; font-size: .82rem; }
+.tit__template-select { width: 100%; font-size: .76rem; }
 .tit__comment-cell { display: flex; gap: .4rem; align-items: flex-start; }
+.tit__comment-cell { flex-direction: column; }
 .tit__comment-cell .tit__comment-input { flex: 1; min-width: 220px; resize: vertical; font-family: inherit; line-height: 1.35; }
 .tit__comment-actions { display: flex; flex-direction: column; gap: .3rem; }
 .tit__ai-btn { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 6px; padding: .3rem .5rem;

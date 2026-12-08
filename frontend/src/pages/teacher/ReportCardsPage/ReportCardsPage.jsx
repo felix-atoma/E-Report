@@ -40,6 +40,7 @@ function ReportCardsPage() {
 
   const [classFilter, setClass]    = useState('');
   const [statusFilter, setStatus]  = useState('');
+  const [commentFilter, setComment] = useState('');
   const [yearFilter, setYear]      = useState('');
   const [termFilter, setTerm]      = useState('');
   const [confirmPublish, setConfirmPublish] = useState(null);
@@ -153,10 +154,15 @@ function ReportCardsPage() {
       const matchStatus = !statusFilter || r.status      === statusFilter;
       const matchYear   = !yearFilter   || r.academicYear === yearFilter;
       const matchTerm   = !termFilter   || String(r.termNumber) === termFilter;
+      const hasComment  = !!String(r.teacherComment ?? '').trim();
+      const matchComment =
+        !commentFilter ||
+        (commentFilter === 'complete' && hasComment) ||
+        (commentFilter === 'missing' && !hasComment);
       const matchCycle  = !englishReportMode || isPrimaryLevel(r.class?.level);
-      return matchClass && matchStatus && matchYear && matchTerm && matchCycle;
+      return matchClass && matchStatus && matchYear && matchTerm && matchComment && matchCycle;
     });
-  }, [reports, classFilter, statusFilter, yearFilter, termFilter, englishReportMode]);
+  }, [reports, classFilter, statusFilter, yearFilter, termFilter, commentFilter, englishReportMode]);
 
   const classOptions = classes
     .filter((c) => !englishReportMode || isPrimaryLevel(c.level))
@@ -337,6 +343,17 @@ function ReportCardsPage() {
           placeholder={t('reportCards.filter.allStatuses')}
           options={STATUS_OPTIONS}
           onChange={(e) => setStatus(e.target.value)}
+          className="reports-page__filter"
+        />
+        <Select
+          id="comment-filter"
+          value={commentFilter}
+          placeholder="Toutes les observations"
+          options={[
+            { value: 'complete', label: 'Observation renseignée' },
+            { value: 'missing', label: 'Observation à compléter' },
+          ]}
+          onChange={(e) => setComment(e.target.value)}
           className="reports-page__filter"
         />
         <Select
