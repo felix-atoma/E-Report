@@ -19,7 +19,7 @@ import {
 import { AiService } from '../ai/ai.service';
 
 const CONDUCT_LABELS_FR: Record<string, string> = {
-  TRES_BIEN: 'Très bien / Excellente', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
+  TRES_BIEN: 'Très bien', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
   PASSABLE: 'Passable', MEDIOCRE: 'Médiocre', MAUVAISE: 'Mauvaise',
 };
 import { Role } from '../../common/enums/role.enum';

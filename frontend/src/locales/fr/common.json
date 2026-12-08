@@ -856,7 +856,7 @@
   },
 
   "conduct": {
-    "TRES_BIEN": "Très bien / Excellente",
+    "TRES_BIEN": "Très bien",
     "BIEN":      "Bien",
     "ASSEZ_BIEN": "Assez bien",
     "PASSABLE":  "Passable",
@@ -1669,7 +1669,7 @@
       "sanction": "Sanction :",
       "noRecords":"Aucun dossier disciplinaire enregistré.",
       "conduct": {
-        "TRES_BIEN": "Très bien / Excellente",
+        "TRES_BIEN": "Très bien",
         "BIEN":      "Bien",
         "ASSEZ_BIEN": "Assez bien",
         "PASSABLE":  "Passable",

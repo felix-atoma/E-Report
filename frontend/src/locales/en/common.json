@@ -776,7 +776,7 @@
   },
 
   "conduct": {
-    "TRES_BIEN": "Very good / Excellent",
+    "TRES_BIEN": "Very good",
     "BIEN":      "Good",
     "ASSEZ_BIEN": "Fairly good",
     "PASSABLE":  "Fair",
@@ -1587,7 +1587,7 @@
       "sanction": "Sanction:",
       "noRecords":"No disciplinary records found.",
       "conduct": {
-        "TRES_BIEN": "Very good / Excellent",
+        "TRES_BIEN": "Very good",
         "BIEN":      "Good",
         "ASSEZ_BIEN": "Fairly good",
         "PASSABLE":  "Fair",

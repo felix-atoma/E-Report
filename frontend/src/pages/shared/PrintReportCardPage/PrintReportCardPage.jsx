@@ -15,7 +15,7 @@ import './PrintReportCardPage.css';
 import { isPrimaryLevel } from '../../../utils/examKinds';
 
 const CONDUCT_LABELS = {
-  TRES_BIEN: 'Très Bien / Excellente', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
+  TRES_BIEN: 'Très bien', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
   PASSABLE: 'Passable', MEDIOCRE: 'Médiocre', MAUVAISE: 'Mauvaise',
 };
 

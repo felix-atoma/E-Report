@@ -26,7 +26,7 @@ const CONDUCT_COLORS = {
   MAUVAISE:  '#7f1d1d',
 };
 const CONDUCT_LABELS = {
-  TRES_BIEN: 'Très bien / Excellente',
+  TRES_BIEN: 'Très bien',
   BIEN: 'Bien',
   ASSEZ_BIEN: 'Assez bien',
   PASSABLE: 'Passable',
