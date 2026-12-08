@@ -190,8 +190,9 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   font-size: var(--bulletin-h3-size, 0.8em); font-weight: var(--bulletin-h3-weight, 800);
   text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 6px; text-align: center;
 }
-.pr-results__cells { display: flex; flex-wrap: nowrap; }
-.pr-results__cell { flex: 1 1 0; min-width: 0; padding: 4px 4px; text-align: center; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; justify-content: center; }
+.pr-results__cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pr-results__cell { min-width: 0; padding: 4px 4px; text-align: center; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; display: flex; flex-direction: column; justify-content: center; }
+.pr-results__cell:nth-child(4n) { border-right: none; }
 .pr-results__cell:last-child { border-right: none; }
 .pr-results__cell label {
   display: block; font-size: 0.7em; color: #555; font-weight: 800;
@@ -244,13 +245,14 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 /* ── Appréciations ── */
 .pr-comments { display: flex; gap: 4px; margin-bottom: 4px; flex-shrink: 0; }
-.pr-comment-box { flex: 1; border: 1px solid #d1d5db; border-radius: 3px; overflow: hidden; }
+.pr-comment-box { flex: 1; min-width: 0; border: 1px solid #d1d5db; border-radius: 3px; overflow: hidden; }
 .pr-comment-box__label {
   background: #f3f4f6; font-size: 0.7em; font-weight: 800;
   text-transform: uppercase; color: var(--bulletin-primary);
   padding: 2px 5px; letter-spacing: 0.3px;
 }
-.pr-comment-box__text { padding: 2px 5px; font-size: 0.88em; font-weight: 700; font-style: italic; color: #374151; min-height: 16px; line-height: 1.4; }
+.pr-comment-box__text { padding: 2px 5px; font-size: 0.88em; font-weight: 700; font-style: italic; color: #374151; min-height: 16px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+.pr-comment-box__mention { display: block; margin-bottom: 2px; color: var(--bulletin-primary); font-style: normal; font-weight: 900; }
 .pr-comment-box__empty { display: block; height: 12px; }
 
 /* ── Signatures ── */
@@ -598,7 +600,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   <div class="pr-comments">
     <div class="pr-comment-box">
       <div class="pr-comment-box__label">Appréciations du Professeur Principal</div>
-      <div class="pr-comment-box__text">{{#if report.mention}}<strong>{{report.mention}}</strong>{{#if report.teacherComment}} — {{/if}}{{/if}}{{#if report.teacherComment}}« {{report.teacherComment}} »{{else}}{{#unless report.mention}}<span class="pr-comment-box__empty">&nbsp;</span>{{/unless}}{{/if}}</div>
+      <div class="pr-comment-box__text">{{#if report.mention}}<strong class="pr-comment-box__mention">{{report.mention}}</strong>{{/if}}{{#if report.teacherComment}}« {{report.teacherComment}} »{{else}}{{#unless report.mention}}<span class="pr-comment-box__empty">&nbsp;</span>{{/unless}}{{/if}}</div>
     </div>
   </div>
 

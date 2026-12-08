@@ -809,7 +809,7 @@ export default function PrintReportCardPage() {
           <div className="pr-comment-box">
             <div className="pr-comment-box__label">Observation du Professeur Titulaire</div>
             <div className="pr-comment-box__text">
-              {report.mention && <strong>{report.mention}{report.teacherComment ? ' — ' : ''}</strong>}
+              {report.mention && <strong className="pr-comment-box__mention">{report.mention}</strong>}
               {report.teacherComment
                 ? `« ${report.teacherComment} »`
                 : !report.mention && <span className="pr-comment-box__empty">&nbsp;</span>}
