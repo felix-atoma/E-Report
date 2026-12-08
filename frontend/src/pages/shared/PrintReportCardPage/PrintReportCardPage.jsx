@@ -812,12 +812,6 @@ export default function PrintReportCardPage() {
               {report.teacherComment ? `« ${report.teacherComment} »` : <span className="pr-comment-box__empty">&nbsp;</span>}
             </div>
           </div>
-          <div className="pr-comment-box">
-            <div className="pr-comment-box__label">Appréciations de la Direction</div>
-            <div className="pr-comment-box__text">
-              {report.principalComment ? `« ${report.principalComment} »` : <span className="pr-comment-box__empty">&nbsp;</span>}
-            </div>
-          </div>
         </div>
 
         {/* ── Signature row ──────────────────────────────────────────────── */}
