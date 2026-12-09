@@ -195,10 +195,10 @@
 .pr-student-band__field span { font-size: 1.05em; font-weight: 900; }
 
 /* ════════════════════════════════════════════════════════════════════
-   GRADES TABLE — flex:1 so it fills remaining vertical space
+   GRADES TABLE — keep the table in normal flow so wrapped rows reserve their height
    ════════════════════════════════════════════════════════════════════ */
 .pr-grades-wrap {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-height: 0;
   overflow: visible;
   margin-bottom: 4px;
@@ -212,7 +212,7 @@
 }
 .pr-grades {
   width: 100%;
-  height: 100%;
+  height: auto;
   border-collapse: collapse;
   font-size: 1em;
   font-weight: 800;
