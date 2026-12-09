@@ -68,5 +68,11 @@ describe('digital school stamp on report cards', () => {
       expect(await html(data('PUBLISHED', undefined, 'F'))).toContain('pr-sig__label">La Directrice</div>');
       expect(await html(data('PUBLISHED', undefined, 'M'))).toContain('pr-sig__label">Le Directeur</div>');
     });
+
+    it('renders the configured director name on the bulletin', async () => {
+      const bulletin = data('PUBLISHED');
+      bulletin.institution.brandingSettings = { directorName: 'Mme AKAKPO Adzo' };
+      expect(await html(bulletin)).toContain('Mme AKAKPO Adzo');
+    });
   });
 });

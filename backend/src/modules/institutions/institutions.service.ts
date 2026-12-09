@@ -35,7 +35,11 @@ export class InstitutionsService {
       include: { brandingAssets: true },
     });
     if (!institution) throw new NotFoundException('Institution not found');
-    return institution;
+    const branding = (institution.brandingSettings as Record<string, unknown>) ?? {};
+    return {
+      ...institution,
+      directorName: typeof branding.directorName === 'string' ? branding.directorName : '',
+    };
   }
 
   async update(institutionId: string, dto: UpdateInstitutionDto) {
@@ -45,10 +49,11 @@ export class InstitutionsService {
     });
     if (!existing) throw new NotFoundException('Institution not found');
 
-    const { circonscription, ...rest } = dto;
+    const { circonscription, directorName, ...rest } = dto;
     const mergedBranding = {
       ...((existing.brandingSettings as Record<string, unknown>) ?? {}),
       ...(circonscription !== undefined && { circonscription }),
+      ...(directorName !== undefined && { directorName: directorName.trim() || null }),
     };
 
     return this.prisma.institution.update({

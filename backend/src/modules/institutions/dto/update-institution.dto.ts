@@ -2,6 +2,11 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsOptional, IsString, IsUrl } from 'class-validator';
 
 export class UpdateInstitutionDto {
+  @ApiPropertyOptional({ example: 'M. KOFFI Mensah, Directeur' })
+  @IsOptional()
+  @IsString()
+  directorName?: string;
+
   @ApiPropertyOptional({ example: 'Lycée de Lomé' })
   @IsOptional()
   @IsString()
