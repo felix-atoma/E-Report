@@ -72,7 +72,7 @@ function cleanAndCrop(src) {
   for (let i = 0; i < px.length; i += 4) hist[Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2])]++;
   let acc = 0, paper = 255;
   for (let l = 0; l < 256; l++) { acc += hist[l]; if (acc >= (px.length / 4) * 0.4) { paper = l; break; } }
-  const cut = Math.min(215, paper - 45);   // plus clair que ça : fond
+  const cut = Math.min(235, paper - 35);   // plus clair que ça : fond
   const soft = cut - 55;                   // entre les deux : bord adouci
 
   for (let y = 0; y < height; y++) {
@@ -85,6 +85,21 @@ function cleanAndCrop(src) {
         if (lum > soft) px[i + 3] = Math.round(px[i + 3] * (cut - lum) / 55); // bords adoucis
         if (x < minX) minX = x; if (x > maxX) maxX = x;
         if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  // Certains scans/exports sont très pâles : si le seuil précis ne trouve aucun trait,
+  // conserver quand meme toute la zone non blanche. Cela evite de declarer la signature absente.
+  if (maxX < 0) {
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        if (lum < 248) {
+          px[i + 3] = lum < 190 ? 255 : Math.round((248 - lum) / 58 * 255);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
       }
     }
   }
