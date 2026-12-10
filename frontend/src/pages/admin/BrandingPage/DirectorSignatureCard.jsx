@@ -33,8 +33,9 @@ export default function DirectorSignatureCard({ institution }) {
   const [name, setName] = useState('');
   const [school, setSchool] = useState('');
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
 
-  const open = (c) => { setEdit(c); setSig(null); setName(branding[c.name] ?? ''); setSchool(branding[c.school] ?? ''); };
+  const open = (c) => { setEdit(c); setSig(null); setImporting(false); setName(branding[c.name] ?? ''); setSchool(branding[c.school] ?? ''); };
   const save = async (payload, okMsg) => {
     setSaving(true);
     try {
@@ -96,9 +97,9 @@ export default function DirectorSignatureCard({ institution }) {
               </Button>
             )}
             <Button variant="ghost" onClick={() => setEdit(null)} disabled={saving}>Annuler</Button>
-            <Button disabled={saving}
+            <Button disabled={saving || importing}
               onClick={() => save({ ...(sig ? { [edit.sig]: sig } : {}), [edit.name]: name, [edit.school]: school }, 'Enregistré.')}>
-              {saving ? 'Enregistrement…' : 'Enregistrer'}
+              {saving ? 'Enregistrement…' : importing ? 'Import en cours…' : 'Enregistrer'}
             </Button>
           </>
         )}
@@ -120,7 +121,7 @@ export default function DirectorSignatureCard({ institution }) {
             <p className="branding-section__desc">
               {branding[edit.sig] ? 'Pour la remplacer, dessinez-la ou importez-la ci-dessous :' : 'Dessinez la signature ou importez-la (PNG, JPG ou PDF) :'}
             </p>
-            <SignaturePad onChange={setSig} width={460} height={180} />
+            <SignaturePad onChange={setSig} onBusyChange={setImporting} width={460} height={180} />
           </div>
         )}
       </OffCanvas>

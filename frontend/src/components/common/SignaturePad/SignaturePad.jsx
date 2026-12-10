@@ -2,7 +2,7 @@ import { useRef, useEffect, useState, useCallback } from 'react';
 import { signatureFileToCanvas, SIGNATURE_ACCEPT } from '../../../utils/signatureImport';
 import './SignaturePad.css';
 
-export default function SignaturePad({ onChange, width = 480, height = 180 }) {
+export default function SignaturePad({ onChange, onBusyChange, width = 480, height = 180 }) {
   const canvasRef = useRef(null);
   const fileRef = useRef(null);
   const drawing = useRef(false);
@@ -43,6 +43,7 @@ export default function SignaturePad({ onChange, width = 480, height = 180 }) {
     e.target.value = '';
     if (!file) return;
     setImporting(true);
+    onBusyChange?.(true);
     setImportError('');
     try {
       const sig = await signatureFileToCanvas(file);
@@ -63,6 +64,7 @@ export default function SignaturePad({ onChange, width = 480, height = 180 }) {
       setImportError(err?.message ?? "Échec de l'import");
     } finally {
       setImporting(false);
+      onBusyChange?.(false);
     }
   }
 
