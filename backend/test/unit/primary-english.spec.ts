@@ -21,12 +21,17 @@ describe('primary school — English graded separately', () => {
     // Section anglaise choisie dans Matières : Reading Comprehension, Dictation…
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'ANGLAIS' })).toBe(true);
     expect(isPrimaryEnglish({ nameFr: 'Reading Comprehension', category: 'LANGUES' })).toBe(false);
+    expect(isPrimaryEnglish({ nameFr: 'English Writing', code: 'EW' })).toBe(true);
   });
 
   it('uses class and subject rules for primary coefficients and scales', () => {
     const coef = (nameFr: string, level: string) => primarySubjectCoefficient({ nameFr }, level);
     expect(coef('Lecture', 'CP1')).toBe(1);
     expect(primarySubjectMaxForSubject({ nameFr: 'Lecture', maxScore: 20 }, 'CP2')).toBe(10);
+    expect(primarySubjectMaxForSubject({ nameFr: 'Reading Comprehension', category: 'ANGLAIS', maxScore: 10 }, 'CP2')).toBe(20);
+    expect(primarySubjectMaxForSubject({ nameFr: 'English Grammar', maxScore: 10 }, 'CM2')).toBe(20);
+    expect(primarySubjectMaxForSubject({ nameFr: 'English Writing', code: 'EW', maxScore: 10 }, 'CM2')).toBe(20);
+    expect(primarySubjectMaxForSubject({ nameFr: 'Grammaire', nameEn: 'English Grammar', code: 'GR', category: 'ANGLAIS', maxScore: 10 }, 'CM2')).toBe(20);
     expect(coef('Dictée et Questions', 'CE1')).toBe(2);
     expect(coef('Calcul écrit', 'CE2')).toBe(2);
     expect(coef('Problème', 'CE2')).toBe(2);

@@ -4,7 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import archiver = require('archiver');
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PdfService, ReleveData, isPrimaryLevel, isSecondaryLevel, primarySubjectMax, primarySubjectMaxForSubject, primarySubjectCoefficient, isPrimaryEnglish } from '../pdf/pdf.service';
+import { PdfService, ReleveData, isPrimaryLevel, isSecondaryLevel, primarySubjectMaxForSubject, primarySubjectCoefficient, isPrimaryEnglish } from '../pdf/pdf.service';
 import { byStudentName } from '../../common/utils/student-order.util';
 import { releveCode, parseReleveCode, releveCodeMatches } from './releve-code.util';
 import { CreateMockExamDto } from './dto/create-mock-exam.dto';
@@ -29,11 +29,11 @@ export function examScale(examType: string | null | undefined): number {
 }
 
 /**
- * Barème d'une matière dans la session : aux compositions mensuelles, celui de la matière
- * (« Noté sur » 10 ou 20, réglé dans Matières) ; ailleurs, celui de la session (sur 20).
+ * Barème d'une matière dans la session : les compositions d'anglais sont sur 20 ; aux compositions
+ * mensuelles, celui de la matière (« Noté sur » 10 ou 20) ; ailleurs, celui de la session.
  */
 export function subjectScale(examType: string | null | undefined, subjectMaxScore: number | null | undefined, level?: string | null, nameFr?: string | null): number {
-  if (examType === 'COMPOSITION_ANGLAIS') return primarySubjectMax(subjectMaxScore);
+  if (examType === 'COMPOSITION_ANGLAIS') return 20;
   return isPrimaryScoredExam(examType, level) ? primarySubjectMaxForSubject({ maxScore: subjectMaxScore, nameFr }, level) : examScale(examType);
 }
 
@@ -481,7 +481,7 @@ export class MockExamsService {
       // Barème de la matière pour cette session (/10 ou /20 aux compositions mensuelles)
       maxScore: isPrimaryScoredExam(exam.examType, exam.class?.level)
         ? primarySubjectMaxForSubject(cs.subject, exam.class?.level)
-        : subjectScale(exam.examType, cs.subject.maxScore, exam.class?.level),
+        : subjectScale(exam.examType, cs.subject.maxScore, exam.class?.level, cs.subject.nameFr),
     }));
 
     const scale = isPrimaryScoredExam(exam.examType, exam.class?.level) ? 10 : examScale(exam.examType);

@@ -202,7 +202,16 @@ export function isPrimaryTextStudy(subject: { nameFr?: string | null } | null | 
   return /[ée]tude\s+de\s+texte/i.test(subject?.nameFr ?? '');
 }
 
-export function primarySubjectMaxForSubject(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
+export function primarySubjectMaxForSubject(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
+  const normalize = (value: string | null | undefined) => (value ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const names = [normalize(subject?.nameFr), normalize(subject?.nameEn)];
+  const isFrench = names.some((name) => /\b(francais|french)\b/.test(name));
+  if (!isFrench && (
+    isPrimaryEnglish(subject)
+    || subject?.category?.trim().toUpperCase() === 'ANGLAIS'
+    || names.some((name) => /anglais|english/.test(name))
+  )) return 20;
   return primarySubjectCoefficient(subject, level) === 2 ? 20 : 10;
 }
 
@@ -239,6 +248,7 @@ export function isPrimaryEnglish(subject: { nameFr?: string | null; nameEn?: str
 const PRIMARY_ENGLISH_CODE_LABELS: Record<string, string> = {
   'D/S': 'Dictation / Spelling',
   EG: 'English Grammar',
+  EW: 'English Writing',
   ER: 'English Writing',
   OE: 'Oral English',
   RC: 'Reading Comprehension',

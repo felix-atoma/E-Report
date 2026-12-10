@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PDFDocument } from 'pdf-lib';
-import { MockExamsService } from '../../src/modules/mock-exams/mock-exams.service';
+import { MockExamsService, subjectScale } from '../../src/modules/mock-exams/mock-exams.service';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { PdfService } from '../../src/modules/pdf/pdf.service';
 import { createPrismaMock, PrismaMock } from '../helpers/prisma-mock.helper';
@@ -34,6 +34,11 @@ describe('MockExamsService', () => {
     prisma.grade.findMany.mockResolvedValue([]);
     prisma.mockExamSubjectFiche.findUnique.mockResolvedValue(null);
     prisma.mockExamGrade.upsert.mockResolvedValue({});
+  });
+
+  it('uses 20 points per subject in primary English compositions', () => {
+    expect(subjectScale('COMPOSITION_ANGLAIS', 10, 'CM2', 'Reading Comprehension')).toBe(20);
+    expect(subjectScale('COMPOSITION_MENSUELLE', 10, 'CM2', 'Lecture')).toBe(10);
   });
 
   describe('saveGrades (whole sheet)', () => {
