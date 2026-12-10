@@ -7,14 +7,13 @@ import { byStudentName } from '../../common/utils/student-order.util';
 import { BulkGradesDto } from './dto/bulk-grades.dto';
 import { SaveClassGradesDto } from './dto/save-class-grades.dto';
 import { examTermNumber } from '../../common/utils/exam-term.util';
-import { isPrimaryEnglish, primarySubjectCoefficient, primarySubjectMaxForSubject } from '../pdf/pdf.service';
+import { primarySubjectCoefficient, primarySubjectMaxForSubject } from '../pdf/pdf.service';
 
 const isPrimaryClass = (level?: string | null) => /^\s*(CI|CP\s*[12]?|CE\s*[12]|CM\s*[12])\s*$/i.test(level ?? '');
-const primarySheetMax = (subject: { nameFr?: string | null; category?: string | null; maxScore?: number | null }, level?: string | null) => {
-  if (isPrimaryEnglish(subject)) return 20;
-  return primarySubjectMaxForSubject(subject, level);
-};
-const primarySheetCoefficient = (subject: { nameFr?: string | null; category?: string | null; maxScore?: number | null }, level?: string | null) =>
+type PrimarySheetSubject = { nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null; maxScore?: number | null };
+const primarySheetMax = (subject: PrimarySheetSubject, level?: string | null) =>
+  primarySubjectMaxForSubject(subject, level);
+const primarySheetCoefficient = (subject: PrimarySheetSubject, level?: string | null) =>
   primarySubjectCoefficient(subject, level);
 
 /** Appréciation de la moyenne (sur 20) dans la langue de la matière — barème commun (appreciation.util). */
@@ -140,7 +139,7 @@ export class GradesService {
     // Get subject info
     const subject = await this.prisma.subject.findUnique({
       where: { id: subjectId },
-      select: { id: true, nameFr: true, code: true, passMark: true, maxScore: true, hasCoefficient: true, category: true },
+      select: { id: true, nameFr: true, nameEn: true, code: true, passMark: true, maxScore: true, hasCoefficient: true, category: true },
     });
     if (!subject) throw new NotFoundException('Subject not found');
     const cls = await this.prisma.class.findUnique({ where: { id: classId }, select: { level: true } });
@@ -249,13 +248,13 @@ export class GradesService {
 
     const subject = await this.prisma.subject.findUnique({
       where: { id: subjectId },
-      select: { id: true, nameFr: true, maxScore: true, hasCoefficient: true, category: true },
+      select: { id: true, nameFr: true, nameEn: true, code: true, maxScore: true, hasCoefficient: true, category: true },
     });
     if (!subject) throw new NotFoundException('Subject not found');
-    const csvMaxScore = subject.maxScore ?? 20;
 
     const cls = await this.prisma.class.findUnique({ where: { id: classId } });
     if (!cls) throw new NotFoundException('Class not found');
+    const csvMaxScore = isPrimaryClass(cls.level) ? primarySheetMax(subject, cls.level) : subject.maxScore ?? 20;
 
     const results: { studentId: string; status: 'ok' | 'error'; message?: string }[] = [];
 
@@ -323,7 +322,7 @@ export class GradesService {
 
     const subject = await this.prisma.subject.findUnique({
       where: { id: subjectId },
-      select: { id: true, nameFr: true, maxScore: true, hasCoefficient: true },
+      select: { id: true, nameFr: true, nameEn: true, code: true, category: true, maxScore: true, hasCoefficient: true },
     });
     if (!subject) throw new NotFoundException('Subject not found');
     const cls = await this.prisma.class.findUnique({ where: { id: classId } });
