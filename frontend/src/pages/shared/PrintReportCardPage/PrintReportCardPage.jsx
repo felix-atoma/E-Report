@@ -328,7 +328,7 @@ export default function PrintReportCardPage() {
     const m20 = g.moyenneMatiere ?? g.score;
     if (m20 == null) return;
     const coefficient = primaryCoefficient(g);
-    primaryTotal += (m20 / 2) * coefficient;
+    primaryTotal += (m20 * subjectMax(g)) / 20;
     primaryTotalMax += 10 * coefficient;
     primaryTotalCoefficient += coefficient;
   });
@@ -550,7 +550,8 @@ export default function PrintReportCardPage() {
             <tbody>
               {primaryGrades.map((g) => {
                 const moy = g.moyenneMatiere ?? g.score;
-                const fail = moy != null && moy < 10;   // moitié du barème de la matière
+                const subjectMoy = moy == null ? null : (moy * subjectMax(g)) / 20;
+                const fail = subjectMoy != null && subjectMoy < (subjectMax(g) / 2);
                 return (
                   <tr key={g.subjectId ?? g.id}>
                     <td className="pr-grades__col-matiere">{g.subject?.nameFr ?? '—'}</td>
@@ -559,10 +560,10 @@ export default function PrintReportCardPage() {
                     <td className="pr-grades__col-dev">{fmtNote(g.noteDevoir)}</td>
                     <td className="pr-grades__col-cmp">{fmtNote(g.noteComposition)}</td>
                     <td className={`pr-grades__col-moy${fail ? ' pr-grades__fail' : ' pr-grades__pass'}`}>
-                      {fmt(moy)}
+                      {fmt(subjectMoy)}
                     </td>
                     <td>{displayCoefficient(g) ?? '—'}</td>
-                    <td className="pr-grades__col-pts">{fmt(g.weightedScore)}</td>
+                    <td className="pr-grades__col-pts">{fmt(subjectMoy)}</td>
                     <td className="pr-grades__col-rang">{g.rangMatiere ?? '—'}</td>
                     <td className={`pr-grades__col-appr${g.appreciation ? (fail ? ' pr-appr--fail' : ' pr-appr--pass') : ''}`}>{g.appreciation ?? '—'}</td>
                     <td className="pr-grades__col-prof">{g.teacherName ?? '—'}</td>

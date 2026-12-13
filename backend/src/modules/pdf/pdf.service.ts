@@ -335,7 +335,7 @@ export function primaryTotals(grades: Array<{ moyenneMatiere?: number | null; sc
     // moyenneMatiere is normalized to /20. Restore the mark on its actual scale before adding it;
     // a /20 mark already carries coefficient 2, so never multiply earned points by that coefficient.
     total += (moy20 * subjectMax) / 20;
-    max += subjectMax;
+    max += 10 * coefficient;
     totalCoefficient += coefficient;
   }
   return {
@@ -807,6 +807,7 @@ export class PdfService {
       const primaryScale = isPrimary
         ? primarySubjectMaxForSubject(g.subject, data.classLevel)
         : 20;
+      const primaryMoy = moy == null ? null : (moy * primaryScale) / 20;
       return {
         ...g,
         // Même calcul que les compositions mensuelles : points ramenés au barème réel, coefficient
@@ -820,9 +821,9 @@ export class PdfService {
         coefficient: isPrimary ? primaryReportCardCoefficient(g.subject, data.classLevel) : g.coefficient,
         moyInterros,
         // Primaire : la moyenne de chaque matière est la moitié de son barème (10 / 20 une fois ramenée sur 20)
-        passed: moy == null || moy >= (isPrimary ? 10 : (g.subject?.passMark ?? 10)),
-        // Classe de niveau de l'appréciation (≥ 14, ≥ 10, < 10)
-        levelClass: moy == null ? '' : moy >= 14 ? 'lvl-good' : moy >= 10 ? 'lvl-pass' : 'lvl-fail',
+        passed: primaryMoy == null || primaryMoy >= (isPrimary ? primaryScale / 2 : (g.subject?.passMark ?? 10)),
+        // Primary appreciation bands follow the subject scale: 70%, 50% and below 50%.
+        levelClass: primaryMoy == null ? '' : primaryMoy >= primaryScale * 0.7 ? 'lvl-good' : primaryMoy >= primaryScale / 2 ? 'lvl-pass' : 'lvl-fail',
         rangLabel: g.rangMatiere ? (g.rangMatiere === 1 ? '1er' : `${g.rangMatiere}e`) : null,
         // La moyenne matière est stockée sur 20 ; l'afficher sur le barème configuré (/10 ou /20).
         moyLabel: formatScore(moy == null ? null : (moy * primaryScale) / 20),
