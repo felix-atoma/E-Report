@@ -803,6 +803,9 @@ export class PdfService {
         ? Math.round((interros.reduce((a, b) => a + b, 0) / interros.length) * 100) / 100
         : null;
       const moy = g.moyenneMatiere ?? g.score;
+      const primaryScale = isPrimary
+        ? (isPrimaryEnglish(g.subject) ? 20 : primarySubjectMax(g.subject?.maxScore))
+        : 20;
       return {
         ...g,
         // Au primaire, les points du bulletin sont ramenés sur 10 par matière ; le coefficient
@@ -820,13 +823,14 @@ export class PdfService {
         // Classe de niveau de l'appréciation (≥ 14, ≥ 10, < 10)
         levelClass: moy == null ? '' : moy >= 14 ? 'lvl-good' : moy >= 10 ? 'lvl-pass' : 'lvl-fail',
         rangLabel: g.rangMatiere ? (g.rangMatiere === 1 ? '1er' : `${g.rangMatiere}e`) : null,
-        moyLabel: formatScore(moy),
+        // La moyenne matière est stockée sur 20 ; l'afficher sur le barème configuré (/10 ou /20).
+        moyLabel: formatScore(moy == null ? null : (moy * primaryScale) / 20),
         // Primaire : note ramenée au barème de la matière (/10 ou /20) ; secondaire : sur 20
         noteMax: isPrimary
-          ? (isPrimaryEnglish(g.subject) ? 20 : primarySubjectMax(g.subject?.maxScore))
+          ? primaryScale
           : primarySubjectMaxForSubject(g.subject, data.classLevel),
         noteLabel: isPrimary
-          ? (moy == null ? '—' : formatScore((moy * (isPrimaryEnglish(g.subject) ? 20 : primarySubjectMax(g.subject?.maxScore))) / 20))
+          ? (moy == null ? '—' : formatScore((moy * primaryScale) / 20))
           : fmtScaled(moy),
         ficheSignedAt: g.ficheSignedAt
           ? new Date(g.ficheSignedAt).toLocaleDateString('fr-FR')

@@ -78,6 +78,15 @@ export default function DirectorSignatureCard({ institution }) {
             {branding[c.sig]
               ? <img src={branding[c.sig]} alt="Signature" className="branding-dirsig__img" />
               : <div className="branding-images-preview__placeholder">Aucune signature</div>}
+            {branding[c.sig] && (
+              <a
+                className="branding-dirsig__download"
+                href={branding[c.sig]}
+                download={`signature-directeur-${c.key}.${branding[c.sig].startsWith('data:image/jpeg;') ? 'jpg' : 'png'}`}
+              >
+                Télécharger la signature
+              </a>
+            )}
             {branding[c.name] && <div className="branding-dirsig__name">{branding[c.name]}</div>}
           </div>
         ))}

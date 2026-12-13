@@ -303,6 +303,7 @@
 /* Signature du directeur */
 .branding-dirsig { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .branding-dirsig__img { max-width: 260px; max-height: 100px; object-fit: contain; background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 6px; }
+.branding-dirsig__download { align-self: flex-start; color: #1d4ed8; font-size: .85rem; font-weight: 600; text-decoration: underline; }
 .branding-dirsig__name { font-weight: 700; color: #002347; }
 .branding-dirsig__input { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: .55rem .7rem; font: inherit; }
 .branding-cycles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
