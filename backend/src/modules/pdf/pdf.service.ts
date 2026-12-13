@@ -230,6 +230,13 @@ export function primarySubjectCoefficient(subject: { maxScore?: number | null; n
   return primarySubjectMax(subject?.maxScore) <= 10 ? 1 : 2;
 }
 
+/** Coefficient printed and counted on primary report cards follows the subject's configured scale. */
+export function primaryReportCardCoefficient(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
+  if (isPrimaryEnglish(subject)) return 1;
+  if (subject?.maxScore == null) return primarySubjectCoefficient(subject, level);
+  return primarySubjectMax(subject?.maxScore) <= 10 ? 1 : 2;
+}
+
 /**
  * Primaire : l'anglais est une discipline notée à part — encadré à côté du tableau des notes,
  * sans compter dans le total des points, la moyenne ni le rang.
@@ -325,7 +332,7 @@ export function primaryTotals(grades: Array<{ moyenneMatiere?: number | null; sc
     if (moy20 == null) continue;
     // L'anglais est noté à part au primaire : hors total, moyenne et rang
     if (isPrimaryEnglish(g.subject)) continue;
-    const coefficient = primarySubjectCoefficient(g.subject, level);
+    const coefficient = primaryReportCardCoefficient(g.subject, level);
     total += (moy20 / 2) * coefficient;
     max += 10 * coefficient;
     totalCoefficient += coefficient;
@@ -798,10 +805,15 @@ export class PdfService {
       const moy = g.moyenneMatiere ?? g.score;
       return {
         ...g,
+        // Au primaire, les points du bulletin sont ramenés sur 10 par matière ; le coefficient
+        // définit le maximum pondéré et ne doit pas multiplier une seconde fois la note obtenue.
+        weightedScore: isPrimary
+          ? (moy == null ? null : (moy / 2) * primaryReportCardCoefficient(g.subject, data.classLevel))
+          : g.weightedScore,
         subjectName: englishOnly
           ? primaryEnglishSubjectLabel(g.subject ?? {})
           : g.subject?.nameFr,
-        coefficient: isPrimary ? primarySubjectCoefficient(g.subject, data.classLevel) : g.coefficient,
+        coefficient: isPrimary ? primaryReportCardCoefficient(g.subject, data.classLevel) : g.coefficient,
         moyInterros,
         // Primaire : la moyenne de chaque matière est la moitié de son barème (10 / 20 une fois ramenée sur 20)
         passed: moy == null || moy >= (isPrimary ? 10 : (g.subject?.passMark ?? 10)),
@@ -810,9 +822,11 @@ export class PdfService {
         rangLabel: g.rangMatiere ? (g.rangMatiere === 1 ? '1er' : `${g.rangMatiere}e`) : null,
         moyLabel: formatScore(moy),
         // Primaire : note ramenée au barème de la matière (/10 ou /20) ; secondaire : sur 20
-        noteMax: primarySubjectMaxForSubject(g.subject, data.classLevel),
+        noteMax: isPrimary
+          ? (isPrimaryEnglish(g.subject) ? 20 : primarySubjectMax(g.subject?.maxScore))
+          : primarySubjectMaxForSubject(g.subject, data.classLevel),
         noteLabel: isPrimary
-          ? (moy == null ? '—' : formatScore((moy * primarySubjectMaxForSubject(g.subject, data.classLevel)) / 20))
+          ? (moy == null ? '—' : formatScore((moy * (isPrimaryEnglish(g.subject) ? 20 : primarySubjectMax(g.subject?.maxScore))) / 20))
           : fmtScaled(moy),
         ficheSignedAt: g.ficheSignedAt
           ? new Date(g.ficheSignedAt).toLocaleDateString('fr-FR')
