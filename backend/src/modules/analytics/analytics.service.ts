@@ -385,10 +385,40 @@ export class AnalyticsService {
     ]);
 
     const [classTeacherFiche, directorSex] = await Promise.all([
-      cls.teacher?.id ? this.prisma.gradeFiche.findFirst({
-        where: { signedById: cls.teacher.id, signedAt: { not: null }, signatureData: { not: null }, NOT: { signatureData: 'ADMIN_VERIFIED' }, classId, academicYear, termNumber },
-        orderBy: { signedAt: 'desc' }, select: { signatureData: true },
-      }).then((fiche) => fiche?.signatureData ?? null) : Promise.resolve(null),
+      cls.teacher?.id ? (async () => {
+        // Prefer the titular's signature for this class and term; reuse their latest
+        // saved handwritten signature when this term's grade fiche has not been signed yet.
+        const signedByTeacher = {
+          signedById: cls.teacher!.id,
+          signedAt: { not: null },
+          signatureData: { not: null },
+          NOT: { signatureData: 'ADMIN_VERIFIED' },
+        };
+        const sameTerm = await this.prisma.gradeFiche.findFirst({
+          where: { ...signedByTeacher, classId, academicYear, termNumber },
+          orderBy: { signedAt: 'desc' },
+          select: { signatureData: true },
+        });
+        if (sameTerm?.signatureData) return sameTerm.signatureData;
+        // Signatures can also be saved on a mock-exam fiche; use the same shared
+        // signature source as the grade-entry workflow when no term fiche is signed.
+        const [latestGrade, latestExam] = await Promise.all([
+          this.prisma.gradeFiche.findFirst({
+            where: signedByTeacher,
+            orderBy: { signedAt: 'desc' },
+            select: { signatureData: true, signedAt: true },
+          }),
+          this.prisma.mockExamSubjectFiche.findFirst({
+            where: signedByTeacher,
+            orderBy: { signedAt: 'desc' },
+            select: { signatureData: true, signedAt: true },
+          }),
+        ]);
+        const latest = [latestGrade, latestExam]
+          .filter((fiche) => fiche?.signatureData)
+          .sort((a, b) => +new Date(b!.signedAt!) - +new Date(a!.signedAt!))[0];
+        return latest?.signatureData ?? null;
+      })() : Promise.resolve(null),
       this.prisma.user.findFirst({ where: { institutionId, role: 'ADMIN', isActive: true }, select: { sex: true } }),
     ]);
 
@@ -414,7 +444,7 @@ export class AnalyticsService {
     ].map((b) => { const count = rows.filter((r) => b.test(r.avg)).length; return { label: b.label, count, percentage: pct(count) }; });
     // Seuils cumulatifs selon la fiche modèle : primaire sur 10, collège sur 20.
     const thresholdStart = scale === 10 ? 5 : 10;
-    const thresholds = Array.from({ length: thresholdStart }, (_, index) => thresholdStart - index).map((threshold) => {
+    const thresholds = Array.from({ length: thresholdStart }, (_, index) => thresholdStart - index).map((threshold, index) => {
       const count = rows.filter((r) => r.avg >= threshold).length;
       return { label: `${threshold} et plus${index === 0 ? ' (ont la moyenne)' : ''}`, count, percentage: pct(count) };
     });
