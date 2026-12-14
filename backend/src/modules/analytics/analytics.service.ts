@@ -7,6 +7,7 @@ import { parentPhone } from '../fees/fee-reminders.service';
 import { feeReminderMessage } from '../../common/utils/parent-messages.util';
 import { WhatsAppService } from '../whatsapp/whatsapp.service';
 import { AttendanceService } from '../attendance/attendance.service';
+import { schoolIdentity } from '../../common/utils/school-identity.util';
 
 @Injectable()
 export class AnalyticsService {
@@ -366,8 +367,8 @@ export class AnalyticsService {
   async getStatsSheet(institutionId: string, classId: string, academicYear: string, termNumber: number) {
     const cls = await this.prisma.class.findFirst({
       where: { id: classId, institutionId },
-      select: { name: true, level: true, teacher: { select: { name: true } },
-        institution: { select: { name: true, logo: true, crest: true, address: true, phone: true, email: true, website: true, country: true, countryMotto: true } } },
+      select: { name: true, level: true, teacher: { select: { id: true, name: true } },
+        institution: { select: { name: true, logo: true, crest: true, address: true, phone: true, email: true, website: true, country: true, countryMotto: true, brandingSettings: true } } },
     });
     if (!cls) throw new NotFoundException('Classe introuvable');
 
@@ -381,6 +382,14 @@ export class AnalyticsService {
       load(termNumber),
       termNumber > 1 ? load(termNumber - 1) : Promise.resolve([] as Awaited<ReturnType<typeof load>>),
       this.prisma.classStudent.count({ where: { classId, academicYear } }).catch(() => 0),
+    ]);
+
+    const [classTeacherFiche, directorSex] = await Promise.all([
+      cls.teacher?.id ? this.prisma.gradeFiche.findFirst({
+        where: { signedById: cls.teacher.id, signedAt: { not: null }, signatureData: { not: null }, NOT: { signatureData: 'ADMIN_VERIFIED' }, classId, academicYear, termNumber },
+        orderBy: { signedAt: 'desc' }, select: { signatureData: true },
+      }).then((fiche) => fiche?.signatureData ?? null) : Promise.resolve(null),
+      this.prisma.user.findFirst({ where: { institutionId, role: 'ADMIN', isActive: true }, select: { sex: true } }),
     ]);
 
     const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -403,6 +412,12 @@ export class AnalyticsService {
       { label: `${num(7 * bandScale)} ≤ moyenne < ${num(8 * bandScale)}`, test: (a: number) => a >= 7 * bandScale && a < 8 * bandScale },
       { label: `Moyenne < ${num(7 * bandScale)}`, test: (a: number) => a < 7 * bandScale },
     ].map((b) => { const count = rows.filter((r) => b.test(r.avg)).length; return { label: b.label, count, percentage: pct(count) }; });
+    // Seuils cumulatifs selon la fiche modèle : primaire sur 10, collège sur 20.
+    const thresholdStart = scale === 10 ? 5 : 10;
+    const thresholds = Array.from({ length: thresholdStart }, (_, index) => thresholdStart - index).map((threshold) => {
+      const count = rows.filter((r) => r.avg >= threshold).length;
+      return { label: `${threshold} et plus${index === 0 ? ' (ont la moyenne)' : ''}`, count, percentage: pct(count) };
+    });
 
     const classAverage = n ? round2(rows.reduce((s, r) => s + r.avg, 0) / n) : null;
     const highest = n ? { value: round2(rows[0].avg), names: rows.filter((r) => r.avg === rows[0].avg).map((r) => r.name) } : null;
@@ -460,17 +475,21 @@ export class AnalyticsService {
     const termLabel = termNumber === 1 ? '1er trimestre' : `${termNumber}e trimestre`;
     // Valeurs déjà stockées sur le barème de la classe.
     const scaleBack = (v: number | null) => (v == null ? null : v);
+    const identity = schoolIdentity(cls.institution.brandingSettings, cls.institution.name, cls.level);
     return {
       scale,
-      institution: cls.institution,
+      institution: { ...cls.institution, name: identity.name, directorName: identity.directorName, directorSignature: identity.directorSignature },
       className: cls.name.trim(),
       classTeacher: cls.teacher?.name ?? null,
+      classTeacherSignature: classTeacherFiche,
+      directorSex: directorSex?.sex ?? null,
       academicYear,
       termNumber,
       termLabel,
       enrolled: enrolled || n,
       classified: n,
       bands,
+      thresholds,
       passing: bands[0],
       highest: highest && { ...highest, value: sv(highest.value) },
       lowest: lowest && { ...lowest, value: sv(lowest.value) },

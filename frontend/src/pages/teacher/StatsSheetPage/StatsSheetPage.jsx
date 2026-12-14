@@ -47,7 +47,7 @@ export default function StatsSheetPage() {
     <div className="ssheet-screen">
       <div className="ssheet-toolbar no-print">
         <Link to={back} className="ssheet-toolbar__back">← Retour</Link>
-        <button type="button" className="ssheet-toolbar__print" onClick={() => window.print()}>🖨️ Imprimer la fiche</button>
+        <button type="button" className="ssheet-toolbar__print" onClick={() => window.print()}>⬇️ Télécharger / imprimer en PDF</button>
       </div>
 
       <div className="ssheet-page">
@@ -60,14 +60,14 @@ export default function StatsSheetPage() {
           </div>
         </header>
 
-        <h1 className="ssheet-title">FICHE DE STATISTIQUES</h1>
+        <h1 className="ssheet-title">FICHE DE STATISTIQUES — {s.termLabel.toUpperCase()}</h1>
         <div className="ssheet-meta">
           <span><b>Classe :</b> {s.className}</span>
           <span><b>Période :</b> {s.termLabel}</span>
           <span><b>Année scolaire :</b> {s.academicYear}</span>
         </div>
         <div className="ssheet-meta">
-          <span><b>Professeur titulaire :</b> {s.classTeacher ?? '……………………………'}</span>
+          <span><b>Titulaire :</b> {s.classTeacher ?? '……………………………'}</span>
           <span><b>Effectif :</b> {s.enrolled}</span>
           {s.scale === 10 && <span><b>Moyennes :</b> sur 10</span>}
           <span><b>Classés :</b> {s.classified}</span>
@@ -77,7 +77,7 @@ export default function StatsSheetPage() {
         <table className="ssheet-table">
           <thead><tr><th>Tranche de moyenne</th><th>Nombre d'élèves</th><th>Pourcentage</th></tr></thead>
           <tbody>
-            {s.bands.map((b, i) => (
+            {(s.thresholds ?? s.bands).map((b, i) => (
               <tr key={b.label} className={i === 0 ? 'ssheet-row--pass' : ''}>
                 <td className="ssheet-left">{b.label}</td><td>{b.count}</td><td>{pct(b.percentage)}</td>
               </tr>
@@ -123,11 +123,15 @@ export default function StatsSheetPage() {
 
         <div className="ssheet-signs">
           <div className="ssheet-sign">
-            <div className="ssheet-sign__title">Le Professeur titulaire</div>
-            <div className="ssheet-sign__name">{s.classTeacher ?? ''}</div>
+            <div className="ssheet-sign__title">{s.classTeacher ? 'Le Professeur titulaire' : 'Professeur titulaire non désigné'}</div>
+            {s.classTeacherSignature && <img src={s.classTeacherSignature} alt="Signature du titulaire" className="ssheet-sign__image" />}
+            <div className="ssheet-sign__name">{s.classTeacher ?? 'Nom : …………………………………'}</div>
+            <div className="ssheet-sign__hint">Signature</div>
           </div>
           <div className="ssheet-sign">
-            <div className="ssheet-sign__title">Le Chef d'établissement</div>
+            <div className="ssheet-sign__title">{s.directorSex === 'F' ? 'La Directrice' : s.directorSex === 'M' ? 'Le Directeur' : 'Le Directeur / La Directrice'}</div>
+            {inst.directorSignature && <img src={inst.directorSignature} alt="Signature du directeur" className="ssheet-sign__image" />}
+            <div className="ssheet-sign__name">{inst.directorName ?? 'Nom : …………………………………'}</div>
             <div className="ssheet-sign__hint">Signature et cachet</div>
           </div>
         </div>

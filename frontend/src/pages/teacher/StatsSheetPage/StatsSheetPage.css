@@ -29,6 +29,7 @@
 .ssheet-sign__title { font-weight: 900; text-transform: uppercase; font-size: 14px; }
 .ssheet-sign__name { margin-top: 62px; font-weight: 700; }
 .ssheet-sign__hint { font-size: 12px; font-weight: 600; }
+.ssheet-sign__image { display: block; max-width: 150px; max-height: 38px; margin: 5px auto -38px; object-fit: contain; }
 .ssheet-foot { margin-top: 12px; text-align: center; font-size: 12px; font-weight: 600; }
 
 @media print {
@@ -50,7 +51,8 @@
   .ssheet-table th { font-size: 12.5px; }
   .ssheet-signs { margin-top: 12px; }
   .ssheet-sign { min-height: 88px; }
-  .ssheet-sign__name { margin-top: 44px; }
+  .ssheet-sign__name { margin-top: 40px; }
+  .ssheet-sign__image { max-height: 32px; }
   .ssheet-foot { margin-top: 6px; }
 }
 .ssheet-note { margin: 4px 0 0; font-size: 12px; font-weight: 600; font-style: italic; }
