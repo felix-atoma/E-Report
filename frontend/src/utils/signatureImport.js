@@ -70,12 +70,14 @@ function cleanAndCrop(src) {
   // sont du papier ; tout ce qui est à peine plus foncé que lui (grain, ombre légère) devient transparent
   const hist = new Uint32Array(256);
   let visiblePixels = 0;
+  let transparentPixels = 0;
   for (let i = 0; i < px.length; i += 4) {
     // Transparent PNG pixels often have black RGB values. They are not paper or ink,
     // so exclude them from the paper-color estimate and normalize their RGB for later passes.
     if (px[i + 3] < 20) {
       px[i] = px[i + 1] = px[i + 2] = 255;
       px[i + 3] = 0;
+      transparentPixels++;
       continue;
     }
     hist[Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2])]++;
@@ -85,15 +87,20 @@ function cleanAndCrop(src) {
   for (let l = 0; l < 256; l++) { acc += hist[l]; if (acc >= visiblePixels * 0.4) { paper = l; break; } }
   const cut = Math.min(235, paper - 35);   // plus clair que ça : fond
   const soft = cut - 55;                   // entre les deux : bord adouci
+  const hasTransparentBackground = transparentPixels > 0;
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-      if (px[i + 3] < 20 || lum > cut) {
+      if (px[i + 3] < 20 || (hasTransparentBackground ? lum >= 248 : lum > cut)) {
         px[i + 3] = 0;                       // papier / fond → transparent
       } else {
-        if (lum > soft) px[i + 3] = Math.round(px[i + 3] * (cut - lum) / 55); // bords adoucis
+        if (hasTransparentBackground && lum > 190) {
+          px[i + 3] = Math.round(px[i + 3] * (248 - lum) / 58);
+        } else if (!hasTransparentBackground && lum > soft) {
+          px[i + 3] = Math.round(px[i + 3] * (cut - lum) / 55); // bords adoucis
+        }
         if (x < minX) minX = x; if (x > maxX) maxX = x;
         if (y < minY) minY = y; if (y > maxY) maxY = y;
       }
