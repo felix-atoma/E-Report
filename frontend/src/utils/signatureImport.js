@@ -69,9 +69,20 @@ function cleanAndCrop(src) {
   // Teinte du papier mesurée sur la photo (papier gris, ombre, lumière jaune…) : la plupart des pixels
   // sont du papier ; tout ce qui est à peine plus foncé que lui (grain, ombre légère) devient transparent
   const hist = new Uint32Array(256);
-  for (let i = 0; i < px.length; i += 4) hist[Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2])]++;
+  let visiblePixels = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    // Transparent PNG pixels often have black RGB values. They are not paper or ink,
+    // so exclude them from the paper-color estimate and normalize their RGB for later passes.
+    if (px[i + 3] < 20) {
+      px[i] = px[i + 1] = px[i + 2] = 255;
+      px[i + 3] = 0;
+      continue;
+    }
+    hist[Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2])]++;
+    visiblePixels++;
+  }
   let acc = 0, paper = 255;
-  for (let l = 0; l < 256; l++) { acc += hist[l]; if (acc >= (px.length / 4) * 0.4) { paper = l; break; } }
+  for (let l = 0; l < 256; l++) { acc += hist[l]; if (acc >= visiblePixels * 0.4) { paper = l; break; } }
   const cut = Math.min(235, paper - 35);   // plus clair que ça : fond
   const soft = cut - 55;                   // entre les deux : bord adouci
 
@@ -95,7 +106,7 @@ function cleanAndCrop(src) {
       for (let x = 0; x < width; x++) {
         const i = (y * width + x) * 4;
         const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-        if (lum < 248) {
+        if (px[i + 3] >= 20 && lum < 248) {
           px[i + 3] = lum < 190 ? 255 : Math.round((248 - lum) / 58 * 255);
           if (x < minX) minX = x; if (x > maxX) maxX = x;
           if (y < minY) minY = y; if (y > maxY) maxY = y;
