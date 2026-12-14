@@ -984,8 +984,8 @@ export class PdfService {
       classTeacherSignature: data.classTeacherSignature ?? null,
       digitalStamp: digitalStampFor(branding, inst.stamp, report.status, data.stampDelivery)
         ? pdfImage(inst.stamp) : null,
-      // Signature du directeur (enregistrée une fois dans Personnalisation) : bulletins publiés seulement
-      directorSignature: report.status === 'PUBLISHED' ? ident.directorSignature : null,
+      // Signature configurée de la direction : visible aussi sur les bulletins en brouillon et en aperçu.
+      directorSignature: ident.directorSignature,
       directorName: ident.directorName,
       directorTitle: directorTitleFor(data.directorSex),
       // Rappel des périodes précédentes (2e et 3e trimestres) ; au dernier : moyenne annuelle + décision

@@ -834,8 +834,8 @@ export default function PrintReportCardPage() {
             <div className="pr-sig__label pr-sig__label--stamp">Cachet de l'établissement</div>
           </div>
           <div className="pr-sig">
-            {/* Signature du directeur (Personnalisation) : seulement sur un bulletin publié */}
-            {report.status === 'PUBLISHED' && ident.directorSignature
+            {/* Signature configurée de la direction, y compris sur les brouillons et aperçus */}
+            {ident.directorSignature
               ? <div className="pr-sig__area pr-sig__area--signed"><img src={ident.directorSignature} alt="Signature du directeur" /></div>
               : <div className="pr-sig__area" />}
             <div className="pr-sig__line" />
