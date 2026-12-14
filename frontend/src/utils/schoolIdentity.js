@@ -10,7 +10,15 @@ export function schoolIdentity(branding, institutionName, level) {
   const primary = PRIMARY.test(level ?? '');
   const twoCycles = !!(b.schoolNamePrimary || b.directorSignaturePrimary || b.directorNamePrimary);
   if (primary && twoCycles) {
-    return { primary, name: b.schoolNamePrimary || institutionName, directorSignature: b.directorSignaturePrimary || null, directorName: b.directorNamePrimary || null };
+    return {
+      primary,
+      name: b.schoolNamePrimary || institutionName,
+      // A primary school name alone activates cycle-specific identity. Keep the
+      // shared headmaster signature/name as a fallback until a primary-specific
+      // one has been configured.
+      directorSignature: b.directorSignaturePrimary || b.directorSignature || null,
+      directorName: b.directorNamePrimary || b.directorName || null,
+    };
   }
   return { primary, name: (!primary && b.schoolNameSecondary) || institutionName, directorSignature: b.directorSignature || null, directorName: b.directorName || null };
 }

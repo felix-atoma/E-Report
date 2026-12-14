@@ -19,7 +19,11 @@ export function schoolIdentity(branding: unknown, institutionName: string, level
   if (primary && twoCycles) {
     return {
       primary, name: (b.schoolNamePrimary as string) || institutionName,
-      directorSignature: (b.directorSignaturePrimary as string) || null, directorName: (b.directorNamePrimary as string) || null,
+      // A primary school name alone activates cycle-specific identity. Keep the
+      // shared headmaster signature/name as a fallback until a primary-specific
+      // one has been configured.
+      directorSignature: (b.directorSignaturePrimary as string) || (b.directorSignature as string) || null,
+      directorName: (b.directorNamePrimary as string) || (b.directorName as string) || null,
     };
   }
   return {
