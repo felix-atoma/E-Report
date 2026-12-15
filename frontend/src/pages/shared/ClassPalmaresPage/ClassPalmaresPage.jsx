@@ -102,7 +102,7 @@ export default function ClassPalmaresPage() {
     }).join('');
 
     const schoolName = identity.name ?? 'Établissement';
-    const title = 'Palmarès de la classe';
+    const title = 'Palmarès par ordre de mérite';
     const teacherName = selectedClass?.teacher?.name ?? '';
 
     const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
@@ -138,16 +138,11 @@ export default function ClassPalmaresPage() {
   return (
     <AppShell>
       <PageHeader
-        title={[
-          'Palmarès',
-          selectedClass?.name,
-          termName,
-          academicYear,
-        ].filter(Boolean).join(' — ')}
+        title="Palmarès par ordre de mérite"
         subtitle={
-          ranked.length > 0
-            ? `${ranked.length} élève${ranked.length !== 1 ? 's' : ''} classé${ranked.length !== 1 ? 's' : ''} — ${selectedClass?.name ?? ''}`
-            : 'Sélectionnez une classe et une année pour afficher le classement'
+          classId && academicYear
+            ? [selectedClass?.name, termName || 'Toutes les périodes', `Année scolaire ${academicYear}`].filter(Boolean).join(' — ')
+            : 'Sélectionnez une classe, une période et une année scolaire'
         }
         actions={
           ranked.length > 0 && (
