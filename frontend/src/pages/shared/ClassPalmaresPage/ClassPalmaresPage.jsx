@@ -123,7 +123,7 @@ export default function ClassPalmaresPage() {
 </style></head><body>
 <h1>${escapeHtml(schoolName)}</h1>
 <h2>${title}</h2>
-<div class="meta">Classe : ${escapeHtml(selectedClass?.name)} · Période : ${escapeHtml(termName || 'Toutes les périodes')} · Année scolaire : ${escapeHtml(academicYear)}</div>
+<div class="meta">Classe : ${escapeHtml(selectedClass?.name)} · Trimestre : ${escapeHtml(termName || 'à sélectionner')} · Année scolaire : ${escapeHtml(academicYear)}</div>
 <table><thead><tr><th>Rang</th><th>Nom et prénoms</th><th>Moyenne</th><th>Appréciation</th></tr></thead>
 <tbody>${rows}</tbody></table>
 <div class="signs"><div class="sign">Le titulaire${teacherName ? `<p>${escapeHtml(teacherName)}</p>` : ''}<div class="line">Signature</div></div><div class="sign">Le Directeur${identity.directorSignature ? `<img class="sig" src="${identity.directorSignature}" alt="Signature du directeur">` : '<div style="height:58px"></div>'}<div class="line">${escapeHtml(identity.directorName || 'Nom et signature')}</div></div></div>
@@ -141,7 +141,7 @@ export default function ClassPalmaresPage() {
         title="Palmarès par ordre de mérite"
         subtitle={
           classId && academicYear
-            ? [selectedClass?.name, termName || 'Toutes les périodes', `Année scolaire ${academicYear}`].filter(Boolean).join(' — ')
+            ? [selectedClass?.name, `Trimestre : ${termName || 'à sélectionner'}`, `Année scolaire ${academicYear}`].filter(Boolean).join(' — ')
             : 'Sélectionnez une classe, une période et une année scolaire'
         }
         actions={
