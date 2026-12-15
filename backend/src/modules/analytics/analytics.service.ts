@@ -442,12 +442,9 @@ export class AnalyticsService {
       { label: `${num(7 * bandScale)} ≤ moyenne < ${num(8 * bandScale)}`, test: (a: number) => a >= 7 * bandScale && a < 8 * bandScale },
       { label: `Moyenne < ${num(7 * bandScale)}`, test: (a: number) => a < 7 * bandScale },
     ].map((b) => { const count = rows.filter((r) => b.test(r.avg)).length; return { label: b.label, count, percentage: pct(count) }; });
-    // Seuils cumulatifs selon la fiche modèle : primaire sur 10, collège sur 20.
-    const thresholdStart = scale === 10 ? 5 : 10;
-    const thresholds = Array.from({ length: thresholdStart }, (_, index) => thresholdStart - index).map((threshold, index) => {
-      const count = rows.filter((r) => r.avg >= threshold).length;
-      return { label: `${threshold} et plus${index === 0 ? ' (ont la moyenne)' : ''}`, count, percentage: pct(count) };
-    });
+    // Tranches exclusives : chaque élève ne doit apparaître que dans une seule
+    // catégorie, afin que les nombres et pourcentages totalisent l'effectif classé.
+    const thresholds = bands;
 
     const classAverage = n ? round2(rows.reduce((s, r) => s + r.avg, 0) / n) : null;
     const highest = n ? { value: round2(rows[0].avg), names: rows.filter((r) => r.avg === rows[0].avg).map((r) => r.name) } : null;
