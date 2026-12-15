@@ -982,7 +982,7 @@ export class MockExamsService {
             [column]: note,
           };
           const moy = computeMoyenneMatiere(
-            notes.noteInterro1, notes.noteInterro2, notes.noteInterro3, notes.noteInterro4,
+            [notes.noteInterro1, notes.noteInterro2, notes.noteInterro3, notes.noteInterro4],
             notes.noteDevoir, notes.noteComposition, maxScore,
           );
           const coef = isPrimaryScoredExam(exam.examType, cls?.level)

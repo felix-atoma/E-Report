@@ -56,19 +56,19 @@
 .pal-podium__avg { font-size: 1.1rem; font-weight: 800; color: var(--color-primary, #1e2a78); }
 
 /* ── Ranking table ───────────────────────────────────────────────────────── */
-.pal-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.pal-table { width: 100%; border-collapse: collapse; font-size: 1.1rem; }
 .pal-table th {
   text-align: left;
   padding: .625rem .875rem;
   background: var(--color-bg-subtle, #f9fafb);
   border-bottom: 1px solid var(--color-border, #f3f4f6);
-  font-size: .75rem;
-  font-weight: 600;
+  font-size: .95rem;
+  font-weight: 800;
   color: var(--color-text-muted, #6b7280);
   text-transform: uppercase;
   letter-spacing: .04em;
 }
-.pal-table td { padding: .625rem .875rem; border-bottom: 1px solid var(--color-border, #f9fafb); vertical-align: middle; }
+.pal-table td { padding: 1rem .875rem; border-bottom: 1px solid var(--color-border, #f9fafb); vertical-align: middle; font-weight: 700; }
 .pal-table__row--top3 { background: #fffbf0; }
 .pal-table__rank { font-weight: 800; color: var(--color-primary, #1e2a78); white-space: nowrap; }
 .pal-table__name { font-weight: 600; color: var(--color-text, #111827); }
@@ -78,9 +78,9 @@
 
 /* ── Mention badge ───────────────────────────────────────────────────────── */
 .pal-mention {
-  font-size: .72rem;
-  font-weight: 700;
-  padding: .2rem .5rem;
+  font-size: .9rem;
+  font-weight: 800;
+  padding: .3rem .6rem;
   border-radius: 6px;
   white-space: nowrap;
 }

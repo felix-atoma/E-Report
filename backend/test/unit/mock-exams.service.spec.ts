@@ -383,7 +383,7 @@ describe('MockExamsService', () => {
       expect(prisma.grade.upsert).toHaveBeenCalledTimes(1);
       const data = prisma.grade.upsert.mock.calls[0][0].update;
       expect(data.noteDevoir).toBe(14);
-      expect(data.moyenneMatiere).toBe(12.67);           // (10 × 1 + 14 × 2) / 3
+      expect(data.moyenneMatiere).toBe(12);              // moyenne classe (10 + 14) / 2 ; sans composition
       expect(data.coefficient).toBe(3);
       expect(data.appreciation).toBe('Assez Bien');
       expect(res.message).toContain('colonne « Devoir »');

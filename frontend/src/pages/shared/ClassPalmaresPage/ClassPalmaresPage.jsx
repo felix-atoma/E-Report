@@ -11,6 +11,7 @@ import Card from '../../../components/common/Card/Card';
 import Select from '../../../components/common/Select/Select';
 import Button from '../../../components/common/Button/Button';
 import { isPrimaryLevel } from '../../../utils/examKinds';
+import { schoolIdentity } from '../../../utils/schoolIdentity';
 import './ClassPalmaresPage.css';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
@@ -82,42 +83,51 @@ export default function ClassPalmaresPage() {
   const selectedClass = classes.find((c) => c.id === classId);
   const averageScale = isPrimaryLevel(selectedClass?.level) ? 10 : 20;
   const displayAverage = (value) => value == null ? '—' : Number(value).toFixed(2).replace('.', ',');
+  const identity = schoolIdentity(institution?.brandingSettings, institution?.name, selectedClass?.level);
+
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
 
   function printPalmares() {
     const rows = ranked.map((r, i) => {
       const name = r.student?.user?.name ?? r.student?.admissionNumber ?? '—';
       const avg  = displayAverage(r.overallAverage);
-      const medal = i < 3 ? MEDALS[i] : '';
       return `<tr class="${i < 3 ? 'top3' : ''}">
-        <td class="rank">${r.classRank}${medal}</td>
-        <td>${name}</td>
+        <td class="rank">${r.classRank}</td>
+        <td>${escapeHtml(name)}</td>
         <td class="avg">${avg} / ${averageScale}</td>
-        <td>${r.mention ?? '—'}</td>
+        <td>${escapeHtml(r.mention ?? '—')}</td>
       </tr>`;
     }).join('');
 
-    const schoolName = institution?.name ?? 'Établissement';
-    const title = `Palmarès — ${selectedClass?.name ?? ''} — ${termName || academicYear}`;
+    const schoolName = identity.name ?? 'Établissement';
+    const title = 'Palmarès de la classe';
+    const teacherName = selectedClass?.teacher?.name ?? '';
 
     const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
 <title>${title}</title>
 <style>
-  body{font-family:Arial,sans-serif;margin:0;padding:24px;font-size:12px}
-  h1{text-align:center;font-size:16px;color:#1e2a78;margin-bottom:4px}
-  h2{text-align:center;font-size:12px;font-weight:normal;color:#6b7280;margin-bottom:20px}
-  table{width:100%;border-collapse:collapse}
-  th{background:#1e2a78;color:#fff;padding:8px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
-  td{padding:7px 8px;border-bottom:1px solid #f3f4f6}
-  tr.top3 td{background:#fffbf0;font-weight:700}
-  .rank{font-weight:800;color:#1e2a78;width:50px}
-  .avg{font-weight:700;color:#1e2a78}
+  *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:24px;font-size:19px;font-weight:700;color:#111827}
+  h1{text-align:center;font-size:30px;font-weight:800;color:#172554;margin:5px 0}h2{text-align:center;font-size:25px;font-weight:800;margin:12px 0 5px}
+  .meta{text-align:center;font-size:19px;font-weight:800;margin:10px 0 24px}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  th{background:#172554;color:#fff;padding:15px 12px;text-align:left;font-size:18px;font-weight:800}
+  td{padding:16px 12px;border-bottom:1px solid #94a3b8;font-size:19px;font-weight:700}
+  tr.top3 td{background:#fffbf0;font-weight:800}
+  .rank{font-weight:800;color:#1e2a78;width:9%}.avg{font-weight:800;color:#1e2a78;width:22%}
+  .signs{display:flex;justify-content:space-between;gap:40px;margin:48px 12px 0;text-align:center;font-size:18px;font-weight:800}
+  .sign{width:45%;min-height:105px}.sig{height:58px;display:block;object-fit:contain;max-width:180px;margin:4px auto}.line{border-top:1px solid #475569;padding-top:8px}
+  @page{size:A4 portrait;margin:14mm}
   @media print{body{padding:0}}
 </style></head><body>
-<h1>${schoolName}</h1>
+<h1>${escapeHtml(schoolName)}</h1>
 <h2>${title}</h2>
-<table><thead><tr><th>Rang</th><th>Élève</th><th>Moyenne</th><th>Mention</th></tr></thead>
+<div class="meta">Classe : ${escapeHtml(selectedClass?.name)} · Période : ${escapeHtml(termName || 'Toutes les périodes')} · Année scolaire : ${escapeHtml(academicYear)}</div>
+<table><thead><tr><th>Rang</th><th>Nom et prénoms</th><th>Moyenne</th><th>Appréciation</th></tr></thead>
 <tbody>${rows}</tbody></table>
-<script>window.onload=function(){window.print();window.close();}<\/script>
+<div class="signs"><div class="sign">Le titulaire${teacherName ? `<p>${escapeHtml(teacherName)}</p>` : ''}<div class="line">Signature</div></div><div class="sign">Le Directeur${identity.directorSignature ? `<img class="sig" src="${identity.directorSignature}" alt="Signature du directeur">` : '<div style="height:58px"></div>'}<div class="line">${escapeHtml(identity.directorName || 'Nom et signature')}</div></div></div>
+<script>window.onload=function(){window.print();}<\/script>
 </body></html>`;
 
     const w = window.open('', '_blank', 'width=700,height=900');
@@ -136,7 +146,7 @@ export default function ClassPalmaresPage() {
         }
         actions={
           ranked.length > 0 && (
-            <Button size="sm" onClick={printPalmares}>🖨️ Imprimer le palmarès</Button>
+          <Button size="sm" onClick={printPalmares}>⬇️ Télécharger en PDF / imprimer</Button>
           )
         }
       />
@@ -216,11 +226,9 @@ export default function ClassPalmaresPage() {
               <thead>
                 <tr>
                   <th>Rang</th>
-                  <th>Élève</th>
+                  <th>Nom et prénoms</th>
                   <th>Moyenne</th>
-                  <th>Mention</th>
-                  <th>Absences</th>
-                  <th>Conseil d'honneur</th>
+                  <th>Appréciation</th>
                 </tr>
               </thead>
               <tbody>
@@ -235,14 +243,6 @@ export default function ClassPalmaresPage() {
                       <td className="pal-table__name">{name}</td>
                       <td className="pal-table__avg">{avg} / {averageScale}</td>
                       <td><MentionBadge mention={r.mention} /></td>
-                      <td className="pal-table__muted">
-                        {r.attendanceAbsent != null ? r.attendanceAbsent : '—'}
-                      </td>
-                      <td>
-                        {r.honorCouncil
-                          ? <span className="pal-table__honor">⭐ Oui</span>
-                          : <span className="pal-table__muted">—</span>}
-                      </td>
                     </tr>
                   );
                 })}

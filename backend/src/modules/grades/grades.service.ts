@@ -8,6 +8,7 @@ import { BulkGradesDto } from './dto/bulk-grades.dto';
 import { SaveClassGradesDto } from './dto/save-class-grades.dto';
 import { examTermNumber } from '../../common/utils/exam-term.util';
 import { primarySubjectCoefficient, primarySubjectMaxForSubject } from '../pdf/pdf.service';
+import { calculerMoyenneClasse, calculerMoyenneMatiere } from '../../../../shared/grade-averages.cjs';
 
 const isPrimaryClass = (level?: string | null) => /^\s*(CI|CP\s*[12]?|CE\s*[12]|CM\s*[12])\s*$/i.test(level ?? '');
 type PrimarySheetSubject = { nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null; maxScore?: number | null };
@@ -23,30 +24,15 @@ export function computeAppreciation(moy: number | null, subjectName?: string): s
 }
 
 export function computeMoyenneMatiere(
-  interro1: number | null,
-  interro2: number | null,
-  interro3: number | null,
-  interro4: number | null,
-  devoir: number | null,
-  composition: number | null,
-  maxScore: number = 20,
+  interrogations: Array<number | null | undefined>,
+  devoir: number | null | undefined,
+  composition: number | null | undefined,
+  maxScore = 20,
 ): number | null {
-  // Average of all filled interrogations (equally weighted among themselves)
-  const interros = [interro1, interro2, interro3, interro4].filter((v) => v !== null && v !== undefined) as number[];
-  const moyInterros = interros.length > 0 ? interros.reduce((a, b) => a + b, 0) / interros.length : null;
-
-  // Togolese formula: interros×1 + devoir×2 + compo×3  →  divide by total weight
-  let weightedSum = 0;
-  let totalWeight = 0;
-
-  if (moyInterros !== null)                     { weightedSum += moyInterros * 1; totalWeight += 1; }
-  if (devoir !== null && devoir !== undefined)  { weightedSum += devoir * 2;      totalWeight += 2; }
-  if (composition !== null && composition !== undefined) { weightedSum += composition * 3; totalWeight += 3; }
-
-  if (totalWeight === 0) return null;
-  const rawMoy = weightedSum / totalWeight;
-  // Normalize to /20 so that moyenneMatiere is always on a /20 scale
-  return Math.round((rawMoy * 20 / maxScore) * 100) / 100;
+  if (!Number.isFinite(maxScore) || maxScore <= 0) return null;
+  const moyenneClasse = calculerMoyenneClasse(interrogations, devoir);
+  const moyenneBrute = calculerMoyenneMatiere(moyenneClasse, composition);
+  return moyenneBrute === null ? null : moyenneBrute * 20 / maxScore;
 }
 
 @Injectable()
@@ -189,7 +175,12 @@ export class GradesService {
           noteInterro4: grade?.noteInterro4 ?? null,
           noteDevoir: grade?.noteDevoir ?? null,
           noteComposition: grade?.noteComposition ?? null,
-          moyenneMatiere: grade?.moyenneMatiere ?? null,
+          moyenneMatiere: computeMoyenneMatiere(
+            [grade?.noteInterro1, grade?.noteInterro2, grade?.noteInterro3, grade?.noteInterro4],
+            grade?.noteDevoir,
+            grade?.noteComposition,
+            isPrimaryClass(cls?.level) ? primarySheetMax(subject, cls?.level) : subject.maxScore ?? 20,
+          ),
           coefficient: primary ? primarySheetCoefficient(subject, cls?.level) : (grade?.coefficient ?? 1),
           rangMatiere: grade?.rangMatiere ?? null,
           appreciation: grade?.appreciation ?? null,
@@ -283,7 +274,7 @@ export class GradesService {
           });
         }
 
-        const moy = computeMoyenneMatiere(null, null, null, null, row.devoir ?? null, row.compo ?? null, csvMaxScore);
+        const moy = computeMoyenneMatiere([], row.devoir ?? null, row.compo ?? null, csvMaxScore);
         const coef = 1; // CSV import always uses coefficient 1
         const gradeData = {
           noteDevoir: row.devoir ?? null,
@@ -384,13 +375,10 @@ export class GradesService {
         }
 
         const moy = computeMoyenneMatiere(
-          row.noteInterro1 ?? null,
-          row.noteInterro2 ?? null,
-          row.noteInterro3 ?? null,
-          row.noteInterro4 ?? null,
+          [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4],
           row.noteDevoir ?? null,
           row.noteComposition ?? null,
-          maxScore, // normalizes result to /20
+          maxScore, // normalized to /20 without intermediate rounding
         );
 
         // Primary school subjects have no coefficient weighting

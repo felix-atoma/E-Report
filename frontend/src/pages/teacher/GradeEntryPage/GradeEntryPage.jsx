@@ -14,6 +14,7 @@ import { gradesService } from '../../../services/gradesService';
 import { useAuth } from '../../../context/AuthContext';
 import { enqueueGrade, dequeueAll, removeFromQueue, queueCount } from '../../../utils/offlineGradeQueue';
 import { subjectHoursService } from '../../../services/subjectHoursService';
+import { calculateInterrogationAverage, calculateSubjectAverage } from '../../../utils/gradeAverages';
 import './GradeEntryPage.css';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -22,23 +23,8 @@ function isBlank(v) {
   return v === null || v === undefined || String(v).trim() === '';
 }
 
-function computeMoyInterros(row) {
-  const vals = [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4]
-    .filter((v) => !isBlank(v))
-    .map(Number);
-  return vals.length > 0 ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100 : null;
-}
-
-// Togolese formula: (moy_interros×1 + devoir×2 + compo×3) / (1+2+3), normalized to /20
 function computeMoy(row, maxScore = 20) {
-  const moyI = computeMoyInterros(row);
-  let ws = 0, wt = 0;
-  if (moyI !== null)                   { ws += moyI * 1;           wt += 1; }
-  if (!isBlank(row.noteDevoir))        { ws += Number(row.noteDevoir) * 2;      wt += 2; }
-  if (!isBlank(row.noteComposition))   { ws += Number(row.noteComposition) * 3; wt += 3; }
-  if (wt === 0) return null;
-  const rawMoy = ws / wt;
-  return Math.round((rawMoy * 20 / maxScore) * 100) / 100;
+  return calculateSubjectAverage(row, maxScore);
 }
 
 function computeRanks(rows) {
@@ -198,7 +184,7 @@ export default function GradeEntryPage() {
   });
 
   if (data && rows === null) {
-    setRows(data.students.map((s) => ({ ...s })));
+    setRows(data.students.map((s) => ({ ...s, moyenneMatiere: computeMoy(s, data.subject?.maxScore ?? 20) })));
     if (data.subject?.hasCoefficient !== false) {
       // Coefficient du serveur : celui des notes, sinon le dernier utilisé pour cette matière dans la classe
       const firstCoef = data.coefficient ?? data.students.find((s) => s.coefficient)?.coefficient;
@@ -855,7 +841,7 @@ export default function GradeEntryPage() {
               <tr><td colSpan={14} className="fdn__empty">{t('gradeEntry.noStudents')}</td></tr>
             )}
             {displayRows.map((row, idx) => {
-              const moyI = computeMoyInterros(row);
+              const moyI = calculateInterrogationAverage(row);
               const moy  = row.moyenneMatiere;
               return (
                 <tr key={row.studentId} className={idx % 2 === 0 ? 'fdn__tr' : 'fdn__tr fdn__tr--alt'}>

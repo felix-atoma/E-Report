@@ -7,6 +7,7 @@ import { gradesService } from '../../../services/gradesService';
 import { institutionsService } from '../../../services/institutionsService';
 import { classesService } from '../../../services/classesService';
 import PrintFormatPicker from '../../../components/common/PrintFormatPicker/PrintFormatPicker';
+import { calculateInterrogationAverage, calculateSubjectAverage } from '../../../utils/gradeAverages';
 import './FicheDeNotesPrintPage.css';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -18,23 +19,6 @@ function isBlank(v) {
 function fmt(v) {
   if (isBlank(v)) return '—';
   return Number(v).toFixed(2).replace('.', ',');
-}
-
-function computeMoyInterros(row) {
-  const vals = [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4]
-    .filter((v) => !isBlank(v)).map(Number);
-  return vals.length > 0 ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100 : null;
-}
-
-function computeMoy(row, maxScore = 20) {
-  const moyI = computeMoyInterros(row);
-  let ws = 0, wt = 0;
-  if (moyI !== null)                 { ws += moyI * 1;                          wt += 1; }
-  if (!isBlank(row.noteDevoir))      { ws += Number(row.noteDevoir) * 2;        wt += 2; }
-  if (!isBlank(row.noteComposition)) { ws += Number(row.noteComposition) * 3;   wt += 3; }
-  if (wt === 0) return null;
-  const rawMoy = ws / wt;
-  return Math.round((rawMoy * 20 / maxScore) * 100) / 100;
 }
 
 function computeRanks(rows) {
@@ -204,7 +188,7 @@ export function FicheSheet({ source, coef: coefOverride, institution, className,
   const NOTE_KEYS = ['noteInterro1', 'noteInterro2', 'noteInterro3', 'noteInterro4', 'noteDevoir', 'noteComposition'];
   const rows = (source.students ?? []).map((s) => (blank
     ? { ...s, ...Object.fromEntries(NOTE_KEYS.map((k) => [k, null])), moyenneMatiere: null }
-    : { ...s, moyenneMatiere: s.moyenneMatiere ?? computeMoy(s, maxScore) }));
+    : { ...s, moyenneMatiere: calculateSubjectAverage(s, maxScore) }));
   const ranks = computeRanks(rows);
 
   const rowsWithMoy = rows.filter((r) => r.moyenneMatiere !== null);
@@ -316,7 +300,7 @@ export function FicheSheet({ source, coef: coefOverride, institution, className,
                 </tr>
               )}
               {rows.map((row, idx) => {
-                const moyI = computeMoyInterros(row);
+                const moyI = calculateInterrogationAverage(row);
                 const moy  = row.moyenneMatiere;
                 const rank = ranks[idx];
                 return (
@@ -426,8 +410,8 @@ export function FicheSheet({ source, coef: coefOverride, institution, className,
         {/* ── Formula footnote ── */}
         <div className="fdnp__footnote">
           {maxScore !== 20
-            ? `Notes et moyennes sur /${maxScore} — Moy = (moy.interros × 1 + devoir × 2 + examen × 3) ÷ 6`
-            : 'Formule : Moy = (moy.interros × 1 + devoir × 2 + examen × 3) ÷ 6'}
+            ? `Notes et moyennes sur /${maxScore} — Moyenne classe = (interrogations + devoir) ÷ nombre de notes ; Moyenne matière = (moyenne classe + composition) ÷ 2`
+            : 'Formule : moyenne classe = (interrogations + devoir) ÷ nombre de notes ; moyenne matière = (moyenne classe + composition) ÷ 2'}
           &nbsp;|&nbsp;
           {scaleText}
           &nbsp;|&nbsp; Imprimé le {new Date().toLocaleDateString('fr-FR')}
