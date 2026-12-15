@@ -138,7 +138,12 @@ export default function ClassPalmaresPage() {
   return (
     <AppShell>
       <PageHeader
-        title="Palmarès de la Classe"
+        title={[
+          'Palmarès',
+          selectedClass?.name,
+          termName,
+          academicYear,
+        ].filter(Boolean).join(' — ')}
         subtitle={
           ranked.length > 0
             ? `${ranked.length} élève${ranked.length !== 1 ? 's' : ''} classé${ranked.length !== 1 ? 's' : ''} — ${selectedClass?.name ?? ''}`
