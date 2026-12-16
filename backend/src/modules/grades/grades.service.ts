@@ -8,7 +8,7 @@ import { BulkGradesDto } from './dto/bulk-grades.dto';
 import { SaveClassGradesDto } from './dto/save-class-grades.dto';
 import { examTermNumber } from '../../common/utils/exam-term.util';
 import { primarySubjectCoefficient, primarySubjectMaxForSubject } from '../pdf/pdf.service';
-import { calculerMoyenneClasse, calculerMoyenneMatiere } from '../../../../shared/grade-averages.cjs';
+import { calculerMoyenneBulletin } from '../../../../shared/grade-averages.cjs';
 
 const isPrimaryClass = (level?: string | null) => /^\s*(CI|CP\s*[12]?|CE\s*[12]|CM\s*[12])\s*$/i.test(level ?? '');
 type PrimarySheetSubject = { nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null; maxScore?: number | null };
@@ -30,9 +30,7 @@ export function computeMoyenneMatiere(
   maxScore = 20,
 ): number | null {
   if (!Number.isFinite(maxScore) || maxScore <= 0) return null;
-  const moyenneClasse = calculerMoyenneClasse(interrogations, devoir);
-  const moyenneBrute = calculerMoyenneMatiere(moyenneClasse, composition);
-  return moyenneBrute === null ? null : moyenneBrute * 20 / maxScore;
+  return calculerMoyenneBulletin(interrogations, devoir, composition, 1, maxScore).moyenneMatiere;
 }
 
 @Injectable()
@@ -374,17 +372,15 @@ export class GradesService {
           }
         }
 
-        const moy = computeMoyenneMatiere(
-          [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4],
-          row.noteDevoir ?? null,
-          row.noteComposition ?? null,
-          maxScore, // normalized to /20 without intermediate rounding
-        );
-
         // Primary school subjects have no coefficient weighting
         const coef = isPrimaryClass(cls.level)
           ? primarySheetCoefficient(subject, cls.level)
           : (subject.hasCoefficient === false ? 1 : (row.coefficient ?? 1));
+        const calculation = calculerMoyenneBulletin(
+          [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4],
+          row.noteDevoir ?? null, row.noteComposition ?? null, coef, maxScore,
+        );
+        const moy = calculation.moyenneMatiere;
 
         const gradeData = {
           noteInterro1: row.noteInterro1,
@@ -395,7 +391,7 @@ export class GradesService {
           noteComposition: row.noteComposition,
           moyenneMatiere: moy,    // always /20 (normalized)
           coefficient: coef,
-          weightedScore: moy !== null ? moy * coef : 0,
+          weightedScore: calculation.weightedScore,
           score: moy ?? 0,
           appreciation: computeAppreciation(moy, subject.nameFr), // moy already /20
           teacherComment: row.teacherComment,

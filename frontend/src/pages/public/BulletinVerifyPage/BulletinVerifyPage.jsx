@@ -153,6 +153,10 @@ export default function BulletinVerifyPage() {
                   </span>
                 </div>
                 <div className="bv-valid__row">
+                  <span className="bv-valid__label">Total des points</span>
+                  <span className="bv-valid__val">{fmt(result.totalPoints)}</span>
+                </div>
+                <div className="bv-valid__row">
                   <span className="bv-valid__label">Mention</span>
                   <span className="bv-valid__val">{result.mention ?? '—'}</span>
                 </div>

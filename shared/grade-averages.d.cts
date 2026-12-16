@@ -1,2 +1,3 @@
 export function calculerMoyenneClasse(interrogations: Array<number | string | null | undefined>, devoir: number | string | null | undefined): number | null;
 export function calculerMoyenneMatiere(moyenneClasse: number | string | null | undefined, composition: number | string | null | undefined): number | null;
+export function calculerMoyenneBulletin(interrogations: Array<number | string | null | undefined>, devoir: number | string | null | undefined, composition: number | string | null | undefined, coefficient?: number, maxScore?: number): { moyenneClasse: number | null; moyenneMatiere: number | null; weightedScore: number | null };

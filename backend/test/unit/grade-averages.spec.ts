@@ -1,4 +1,4 @@
-import { calculerMoyenneClasse, calculerMoyenneMatiere } from '../../../shared/grade-averages.cjs';
+import { calculerMoyenneClasse, calculerMoyenneMatiere, calculerMoyenneBulletin } from '../../../shared/grade-averages.cjs';
 import { computeMoyenneMatiere } from '../../src/modules/grades/grades.service';
 
 describe('grade averages', () => {
@@ -30,9 +30,57 @@ describe('grade averages', () => {
     expect(computeMoyenneMatiere([8], 10, 12, 0)).toBeNull();
   });
 
-  it('does not round intermediate values', () => {
+  it('rounds the final collège subject average to two decimals', () => {
     const average = computeMoyenneMatiere([8, 10], 11, 12, 20);
-    expect(average).toBeCloseTo(10.833333333333333, 12);
-    expect(average).not.toBe(10.83);
+    expect(average).toBe(10.83);
+  });
+
+  it('matches collège bulletin averages, rounded points, and the weighted average for the supplied marks', () => {
+    const rows = [
+      { name: 'SVT', coef: 4, marks: [15, 10, 15, 8], expected: 10.67 },
+      { name: 'Maths', coef: 3, marks: [16, 8, 7, 12], expected: 11.17 },
+      { name: 'PCT', coef: 3, marks: [11, 12, 10, 9], expected: 10 },
+      { name: 'Hist-Géo', coef: 2, marks: [13, 19, 6, 4], expected: 8.33 },
+      { name: 'Anglais', coef: 2, marks: [19, 17, 17, 14], expected: 15.83 },
+      { name: 'Français', coef: 2, marks: [12, 12, 15, 13], expected: 13 },
+      { name: 'Philo', coef: 2, marks: [13, 9, 13, 10], expected: 10.83 },
+      { name: 'EPS', coef: 1, marks: [15, 11, 10, 20], expected: 16 },
+    ];
+    const results = rows.map(({ coef, marks }) => calculerMoyenneBulletin(marks.slice(0, 2), marks[2], marks[3], coef));
+    expect(results.map((r) => r.moyenneMatiere)).toEqual(rows.map((r) => r.expected));
+    expect(results.reduce((sum, r) => sum + (r.weightedScore ?? 0), 0)).toBe(218.17);
+    expect(Math.round((218.17 / 19) * 100) / 100).toBe(11.48);
+  });
+
+  it('keeps absent components out of the subject average and returns null when all marks are absent', () => {
+    expect(calculerMoyenneBulletin([16, null, undefined], 8, 12, 3)).toEqual({
+      moyenneClasse: 12, moyenneMatiere: 12, weightedScore: 36,
+    });
+    expect(calculerMoyenneBulletin([], null, null, 3)).toEqual({
+      moyenneClasse: null, moyenneMatiere: null, weightedScore: null,
+    });
+  });
+
+  it('uses all three entered interrogations', () => {
+    expect(calculerMoyenneBulletin([12, 15, 18], 9, 16.5, 2)).toEqual({
+      moyenneClasse: 13.5, moyenneMatiere: 15, weightedScore: 30,
+    });
+  });
+
+  it('uses the available class average when composition is missing', () => {
+    expect(calculerMoyenneBulletin([12, 18, 15], 9, null, 2)).toEqual({
+      moyenneClasse: 13.5, moyenneMatiere: 13.5, weightedScore: 27,
+    });
+  });
+
+  it('uses the entered interrogations when devoir is missing', () => {
+    expect(calculerMoyenneBulletin([12, 18, 15], null, 16.5, 2)).toEqual({
+      moyenneClasse: 15, moyenneMatiere: 15.75, weightedScore: 31.5,
+    });
+  });
+
+  it('rounds half-cent boundaries upward to two decimals', () => {
+    expect(calculerMoyenneBulletin([10, 10], 10, 10.25, 1).moyenneMatiere).toBe(10.13);
+    expect(calculerMoyenneBulletin([10, 10], 10, 10.249, 1).moyenneMatiere).toBe(10.12);
   });
 });

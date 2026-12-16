@@ -402,6 +402,7 @@ describe('ReportsService', () => {
 
     it('ranks higher average first when siblings exist', async () => {
       const siblingId = 'report-002';
+      const regeneratePdf = jest.spyOn(service, 'regeneratePdf').mockResolvedValue({ pdfUrl: 'refreshed.pdf' });
       prisma.reportCard.findFirst.mockResolvedValue({
         ...reportCardFixture,
         status: 'REVIEW',
@@ -431,6 +432,7 @@ describe('ReportsService', () => {
       );
       expect(finalCall![0].data.classRank).toBe(1);
       expect(finalCall![0].data.classSize).toBe(2);
+      expect(regeneratePdf).toHaveBeenCalledWith(siblingId, institutionFixture.id);
     });
 
     it('throws ForbiddenException for a teacher who is not the titulaire of the class', async () => {
@@ -548,6 +550,33 @@ describe('ReportsService', () => {
 
       expect(result.overallAverage).toBe(average);
       expect(result.mention).toBe(expectedMention);
+    });
+  });
+
+  describe('verifyByCode — corrected published values', () => {
+    it('derives points, average, rank, and mention from raw marks instead of stale stored values', async () => {
+      const grade = {
+        noteInterro1: 16, noteInterro2: 8, noteInterro3: null, noteInterro4: null,
+        noteDevoir: 7, noteComposition: 12, coefficient: 3,
+        moyenneMatiere: 10.33, score: 10.33, weightedScore: 30.99,
+      };
+      prisma.reportCard.findFirst.mockResolvedValue({
+        id: 'verified-report', securityCode: 'VERIFY-1', academicYear: '2026-2027', termName: 'T1', termNumber: 1,
+        overallAverage: 10.33, mention: 'Passable', classRank: 2, classSize: 2, publishedAt: new Date(),
+        grades: [grade], student: { admissionNumber: 'A1', user: { name: 'Student' } },
+        class: { id: 'class-1', name: '4e A', level: 'Collège' },
+      } as any);
+      prisma.reportCard.findMany.mockResolvedValue([
+        { id: 'verified-report', grades: [grade] },
+        { id: 'other-report', grades: [{ moyenneMatiere: 9, score: 9, coefficient: 1 }] },
+      ] as any);
+
+      const result = await service.verifyByCode('VERIFY-1');
+
+      expect(result).toEqual(expect.objectContaining({
+        overallAverage: 11.17, totalPoints: 33.51, classRank: 1, classSize: 2,
+        mention: 'Passable', classAverage: 10.09, classHighest: 11.17, classLowest: 9,
+      }));
     });
   });
 });

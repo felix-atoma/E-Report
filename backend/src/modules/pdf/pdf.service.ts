@@ -8,6 +8,8 @@ import * as Handlebars from 'handlebars';
 import * as QRCode from 'qrcode';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { scoreToFrench } from './number-to-french';
+import { calculerMoyenneBulletin } from '../../../../shared/grade-averages.cjs';
+import { appreciationOn20, subjectLang } from '../../common/utils/appreciation.util';
 
 let _browser: import('puppeteer').Browser | null = null;
 
@@ -803,25 +805,31 @@ export class PdfService {
       const moyInterros = interros.length > 0
         ? Math.round((interros.reduce((a, b) => a + b, 0) / interros.length) * 100) / 100
         : null;
-      const moy = g.moyenneMatiere ?? g.score;
+      const calc = !isPrimary ? calculerMoyenneBulletin(
+        [g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4],
+        g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20,
+      ) : null;
+      const moy = calc?.moyenneMatiere ?? g.moyenneMatiere ?? g.score;
       const primaryScale = isPrimary
         ? primarySubjectMaxForSubject(g.subject, data.classLevel)
         : 20;
       const primaryMoy = moy == null ? null : (moy * primaryScale) / 20;
+      const collègeMoy = !isPrimary && calc?.moyenneMatiere != null ? calc.moyenneMatiere : moy;
       return {
         ...g,
+        appreciation: moy == null ? null : appreciationOn20(moy, subjectLang(g.subject?.nameFr)),
         // Même calcul que les compositions mensuelles : points ramenés au barème réel, coefficient
         // dans le dénominateur uniquement (les notes sur 20 ne sont pas multipliées une seconde fois).
         weightedScore: isPrimary
           ? (moy == null ? null : (moy * primaryScale) / 20)
-          : g.weightedScore,
+          : (calc?.weightedScore ?? (moy == null ? null : Math.round(moy * (g.coefficient ?? 1) * 100) / 100)),
         subjectName: englishOnly
           ? primaryEnglishSubjectLabel(g.subject ?? {})
           : g.subject?.nameFr,
         coefficient: isPrimary ? primaryReportCardCoefficient(g.subject, data.classLevel) : g.coefficient,
         moyInterros,
         // Primaire : la moyenne de chaque matière est la moitié de son barème (10 / 20 une fois ramenée sur 20)
-        passed: primaryMoy == null || primaryMoy >= (isPrimary ? primaryScale / 2 : (g.subject?.passMark ?? 10)),
+        passed: (isPrimary ? primaryMoy : collègeMoy) == null || (isPrimary ? primaryMoy! >= primaryScale / 2 : collègeMoy! >= 10),
         // Primary appreciation bands follow the subject scale: 70%, 50% and below 50%.
         levelClass: primaryMoy == null ? '' : primaryMoy >= primaryScale * 0.7 ? 'lvl-good' : primaryMoy >= primaryScale / 2 ? 'lvl-pass' : 'lvl-fail',
         rangLabel: g.rangMatiere ? (g.rangMatiere === 1 ? '1er' : `${g.rangMatiere}e`) : null,
@@ -855,8 +863,9 @@ export class PdfService {
       ? null
       : Number(englishAveragePercent.replace(',', '.'));
 
-    const totalCoef   = enrichedGrades.reduce((s, g) => s + g.coefficient, 0);
-    const totalPoints = enrichedGrades.reduce((s, g) => s + (g.weightedScore ?? 0), 0);
+    const countedGrades = enrichedGrades.filter((g) => g.weightedScore != null);
+    const totalCoef   = countedGrades.reduce((s, g) => s + g.coefficient, 0);
+    const totalPoints = countedGrades.reduce((s, g) => s + (g.weightedScore ?? 0), 0);
 
     // Primaire : somme des notes (chaque matière sur son barème) sur la somme des barèmes,
     // moyenne sur 10 = total ÷ maximum × 10 (ex. 132,50 / 180 → 7,36 / 10)
@@ -864,7 +873,9 @@ export class PdfService {
     const primaryTotal = pt.total;
     const primaryTotalMax = pt.max;
     // Moyenne affichée : au primaire, toujours celle des totaux imprimés (cohérente avec la page)
-    const displayAverage = isPrimary ? (pt.average10 ?? report.overallAverage) : report.overallAverage;
+    const calculatedCollegeAverage = !isPrimary && totalCoef > 0
+      ? Math.round((totalPoints / totalCoef) * 100) / 100 : null;
+    const displayAverage = isPrimary ? (pt.average10 ?? report.overallAverage) : (calculatedCollegeAverage ?? report.overallAverage);
 
     const absences =
       report.attendanceDays != null && report.attendancePresent != null
@@ -950,7 +961,7 @@ export class PdfService {
         averageLabel: englishOnly
           ? englishAveragePercent
           : displayAverage != null ? fmtScaled(displayAverage) : null,
-        mention: englishOnly ? null : report.mention,
+        mention: englishOnly ? null : (displayAverage == null ? report.mention : appreciationOn20(isPrimary ? displayAverage * 2 : displayAverage, 'fr')),
         hasDistinctions: !!(report.honorCouncil || report.commendations || report.warnings),
         annualIsPassing: report.annualAverage != null ? report.annualAverage >= (isPrimary ? 5 : 10) : null,
         absences,

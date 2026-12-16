@@ -17,6 +17,7 @@ import {
   annualSettings, annualAverage as computeAnnualAverage, proposedDecision, expectedTermCount as termCountFor, rankWithTies, thresholdOnScale,
 } from './annual';
 import { AiService } from '../ai/ai.service';
+import { calculerMoyenneBulletin } from '../../../../shared/grade-averages.cjs';
 
 const CONDUCT_LABELS_FR: Record<string, string> = {
   TRES_BIEN: 'Très bien', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
@@ -517,9 +518,16 @@ export class ReportsService {
   private computeOverallAverage(grades: Parameters<typeof primaryTotals>[0], level: string | null | undefined): number | null {
     // Primaire : total des points (chaque matière sur 10 ou sur 20) ÷ total des barèmes
     if (isPrimaryLevel(level)) return primaryTotals(grades, level).average10;
-    if (!grades.length) return null;
-    const totalWeighted = grades.reduce((sum, g: any) => sum + (g.weightedScore ?? 0), 0);
-    const totalCoef = grades.reduce((sum, g: any) => sum + g.coefficient, 0);
+    if (!grades?.length) return null;
+    // Legacy grades without raw assessment marks retain their persisted subject average.
+    const values = (grades as any[]).map((g) => {
+      const computed = calculerMoyenneBulletin([g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4], g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20);
+      return computed.moyenneMatiere !== null
+        ? { points: computed.weightedScore!, coefficient: g.coefficient ?? 1 }
+        : (g.moyenneMatiere ?? g.score) == null ? null : { points: Math.round(Number(g.moyenneMatiere ?? g.score) * (g.coefficient ?? 1) * 100) / 100, coefficient: g.coefficient ?? 1 };
+    }).filter((g): g is { points: number; coefficient: number } => g !== null);
+    const totalWeighted = values.reduce((sum, g) => sum + g.points, 0);
+    const totalCoef = values.reduce((sum, g) => sum + g.coefficient, 0);
     return totalCoef > 0 ? Math.round((totalWeighted / totalCoef) * 100) / 100 : null;
   }
 
@@ -590,11 +598,11 @@ export class ReportsService {
         termNumber: report.termNumber,
         status: 'PUBLISHED',
       },
-      select: { id: true, overallAverage: true },
+      include: { grades: true },
     });
 
     const allAverages = [
-      ...siblings.map((r) => ({ id: r.id, avg: r.overallAverage ?? 0 })),
+      ...siblings.map((r: any) => ({ id: r.id, avg: this.computeOverallAverage(r.grades as any, report.class.level) ?? r.overallAverage ?? 0 })),
       { id, avg: overallAverage ?? 0 },
     ].sort((a, b) => b.avg - a.avg);
 
@@ -833,18 +841,33 @@ export class ReportsService {
         classRank: true,
         classSize: true,
         publishedAt: true,
+        grades: { include: { subject: { select: { maxScore: true, category: true, nameFr: true, nameEn: true, code: true } } } },
         student: {
           select: {
             admissionNumber: true,
             user: { select: { name: true } },
           },
         },
-        class: { select: { name: true, level: true, teacher: { select: { id: true, name: true } } } },
+        class: { select: { id: true, name: true, level: true, teacher: { select: { id: true, name: true } } } },
       },
     });
     if (!report) {
       return { valid: false, message: 'Code invalide ou bulletin non publié' };
     }
+    const classmates = await this.prisma.reportCard.findMany({
+      where: { classId: (report as any).class.id, academicYear: report.academicYear, termNumber: report.termNumber, status: 'PUBLISHED' },
+      include: { grades: true },
+    });
+    const ranked = classmates.map((r: any) => ({ id: r.id, average: this.computeOverallAverage(r.grades, report.class?.level) }))
+      .sort((a, b) => (b.average ?? 0) - (a.average ?? 0));
+    const rank = ranked.findIndex((r) => r.id === report.id) + 1;
+    const overallAverage = this.computeOverallAverage((report as any).grades, report.class?.level);
+    const totalPoints = isPrimaryLevel(report.class?.level)
+      ? primaryTotals((report as any).grades, report.class?.level).total
+      : (report as any).grades.reduce((sum: number, g: any) => {
+      const calc = calculerMoyenneBulletin([g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4], g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20);
+      return sum + (calc.weightedScore ?? (g.moyenneMatiere ?? g.score ?? 0) * (g.coefficient ?? 1));
+      }, 0);
     return {
       valid: true,
       studentName: report.student?.user?.name ?? report.student?.admissionNumber ?? '—',
@@ -853,10 +876,14 @@ export class ReportsService {
       classLevel: report.class?.level,
       academicYear: report.academicYear,
       termName: report.termName,
-      overallAverage: report.overallAverage,
-      mention: report.mention,
-      classRank: report.classRank,
-      classSize: report.classSize,
+      overallAverage,
+      totalPoints: Math.round(totalPoints * 100) / 100,
+      mention: overallAverage == null ? null : computeMention(overallAverage, report.class?.level),
+      classRank: rank || null,
+      classSize: ranked.length,
+      classAverage: ranked.length ? Math.round((ranked.reduce((s, r) => s + (r.average ?? 0), 0) / ranked.length) * 100) / 100 : null,
+      classHighest: ranked.length ? Math.max(...ranked.map((r) => r.average ?? 0)) : null,
+      classLowest: ranked.length ? Math.min(...ranked.map((r) => r.average ?? 0)) : null,
       publishedAt: report.publishedAt,
       securityCode: report.securityCode,
     };

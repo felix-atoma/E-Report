@@ -21,4 +21,18 @@ function calculerMoyenneMatiere(moyenneClasse, composition) {
   return notes.reduce((total, note) => total + note, 0) / notes.length;
 }
 
-module.exports = { calculerMoyenneClasse, calculerMoyenneMatiere };
+function arrondir2(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function calculerMoyenneBulletin(interrogations, devoir, composition, coefficient = 1, maxScore = 20) {
+  const moyenneClasse = calculerMoyenneClasse(interrogations, devoir);
+  const moyenneBrute = calculerMoyenneMatiere(moyenneClasse, composition);
+  if (moyenneBrute === null || !Number.isFinite(maxScore) || maxScore <= 0) {
+    return { moyenneClasse, moyenneMatiere: null, weightedScore: null };
+  }
+  const moyenneMatiere = arrondir2(moyenneBrute * 20 / maxScore);
+  return { moyenneClasse, moyenneMatiere, weightedScore: arrondir2(moyenneMatiere * coefficient) };
+}
+
+module.exports = { calculerMoyenneClasse, calculerMoyenneMatiere, calculerMoyenneBulletin };
