@@ -720,6 +720,17 @@ export class ReportsService {
       this.logger.error(`PDF generation failed for report ${id}`, err),
     );
 
+    // Publishing this report may have changed every sibling's class rank. Refresh their
+    // saved PDFs as well, otherwise older bulletins keep showing the ranking from before
+    // this student was published.
+    (async () => {
+      for (const sibling of siblings) {
+        await this.regeneratePdf(sibling.id, institutionId).catch((err) =>
+          this.logger.warn(`PDF non régénéré après publication ${sibling.id} : ${err?.message ?? err}`),
+        );
+      }
+    })();
+
     this.events.emit('report.published', { report: published, institutionId });
 
     return published;
