@@ -551,6 +551,36 @@ describe('ReportsService', () => {
       expect(result.overallAverage).toBe(average);
       expect(result.mention).toBe(expectedMention);
     });
+
+    it('recalculates Terminale S grades for the titulaire print page instead of returning stale stored values', async () => {
+      const grade = {
+        noteInterro1: 16, noteInterro2: 8, noteInterro3: null, noteInterro4: null,
+        noteDevoir: 7, noteComposition: 12, coefficient: 3,
+        moyenneMatiere: 10.33, score: 10.33, weightedScore: 30.99,
+        subject: { nameFr: 'Mathématiques', maxScore: 20, category: null },
+      };
+      const report = {
+        ...reportCardFixture,
+        overallAverage: 10.33,
+        grades: [grade],
+        student: { ...studentFixture, user: { name: 'Élève', profileImage: null }, parent: null },
+        class: { ...classFixture, level: 'Terminale S', teacher: null, subjects: [] },
+        createdBy: null,
+      };
+      prisma.reportCard.findFirst.mockResolvedValue(report as any);
+      jest.spyOn(service as any, 'titulaireSignature').mockResolvedValue(null);
+      jest.spyOn(service as any, 'directorSex').mockResolvedValue(null);
+      jest.spyOn(service as any, 'termRecap').mockResolvedValue(null);
+      jest.spyOn(service as any, 'conductSuggestions').mockResolvedValue(new Map());
+      jest.spyOn(service as any, 'autoAttendanceFill').mockResolvedValue({});
+
+      const result = await service.findOne(report.id, institutionFixture.id, adminUserFixture.id, Role.ADMIN);
+
+      expect(result.grades[0]).toEqual(expect.objectContaining({
+        moyenneMatiere: 11.17, score: 11.17, weightedScore: 33.51,
+      }));
+      expect(result.overallAverage).toBe(11.17);
+    });
   });
 
   describe('verifyByCode — corrected published values', () => {

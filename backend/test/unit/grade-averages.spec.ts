@@ -1,7 +1,12 @@
 import { calculerMoyenneClasse, calculerMoyenneMatiere, calculerMoyenneBulletin } from '../../../shared/grade-averages.cjs';
 import { computeMoyenneMatiere } from '../../src/modules/grades/grades.service';
+import { isSecondaryLevel } from '../../src/modules/pdf/pdf.service';
 
 describe('grade averages', () => {
+  it.each(['6ème', '3eme', 'Seconde', '1ère', 'Terminale', 'Terminale S', 'Terminale série S'])('%s is recognized as secondary', (level) => {
+    expect(isSecondaryLevel(level)).toBe(true);
+  });
+
   it('calculates the class average from entered interrogations and the devoir', () => {
     expect(calculerMoyenneClasse([8, 10], 12)).toBe(10);
   });
@@ -50,6 +55,24 @@ describe('grade averages', () => {
     expect(results.map((r) => r.moyenneMatiere)).toEqual(rows.map((r) => r.expected));
     expect(results.reduce((sum, r) => sum + (r.weightedScore ?? 0), 0)).toBe(218.17);
     expect(Math.round((218.17 / 19) * 100) / 100).toBe(11.48);
+  });
+
+  it('calculates the supplied Terminale S student from raw marks', () => {
+    const rows = [
+      { name: 'Maths', coef: 3, marks: [16, 8, 7, 12], expected: 11.17 },
+      { name: 'SVT', coef: 4, marks: [15, 10, 15, 8], expected: 10.67 },
+      { name: 'PCT', coef: 3, marks: [11, 12, 10, 9], expected: 10 },
+      { name: 'Hist-Géo', coef: 2, marks: [13, 19, 6, 4], expected: 8.33 },
+      { name: 'Anglais', coef: 2, marks: [19, 17, 17, 14], expected: 15.83 },
+      { name: 'Français', coef: 2, marks: [12, 12, 15, 13], expected: 13 },
+      { name: 'Philo', coef: 2, marks: [13, 9, 13, 10], expected: 10.83 },
+      { name: 'EPS', coef: 1, marks: [15, 11, 10, 20], expected: 16 },
+    ];
+    const results = rows.map(({ coef, marks }) => calculerMoyenneBulletin(marks.slice(0, 2), marks[2], marks[3], coef));
+    expect(results.map((result) => result.moyenneMatiere)).toEqual(rows.map((row) => row.expected));
+    const total = results.reduce((sum, result) => sum + (result.weightedScore ?? 0), 0);
+    expect(total).toBe(218.17);
+    expect(Math.round((total / 19) * 100) / 100).toBe(11.48);
   });
 
   it('keeps absent components out of the subject average and returns null when all marks are absent', () => {

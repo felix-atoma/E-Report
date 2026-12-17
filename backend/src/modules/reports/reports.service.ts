@@ -10,7 +10,7 @@ import {
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import archiver = require('archiver');
 import { PrismaService } from '../../prisma/prisma.service';
-import { PdfService, isPrimaryLevel, isPrimaryEnglish, primaryTotals, nextTermStart, primarySubjectMax } from '../pdf/pdf.service';
+import { PdfService, isPrimaryLevel, isSecondaryLevel, isPrimaryEnglish, primaryTotals, nextTermStart, primarySubjectMax } from '../pdf/pdf.service';
 import { AttendanceService, resolveTermRange, TermAttendance } from '../attendance/attendance.service';
 import { suggestConduct, ConductSuggestion } from './conduct-suggestion';
 import {
@@ -36,6 +36,12 @@ type TitulaireCommentReport = {
     moyenneMatiere: number | null;
     score: number;
     coefficient: number;
+    noteInterro1?: number | null;
+    noteInterro2?: number | null;
+    noteInterro3?: number | null;
+    noteInterro4?: number | null;
+    noteDevoir?: number | null;
+    noteComposition?: number | null;
     subject: { nameFr: string; maxScore: number | null; category: string | null };
   }>;
   termName: string;
@@ -137,20 +143,24 @@ export class ReportsService {
         class: { select: { id: true, name: true, level: true } },
         createdBy: { select: { id: true, name: true } },
         ...(includeObservationGrades ? {
-          grades: { select: { score: true, coefficient: true } },
+        grades: { select: { score: true, moyenneMatiere: true, coefficient: true, noteInterro1: true, noteInterro2: true, noteInterro3: true, noteInterro4: true, noteDevoir: true, noteComposition: true } },
         } : {}),
       },
       orderBy: [{ academicYear: 'desc' }, { termNumber: 'desc' }, { student: { admissionNumber: 'asc' } }],
     });
     const reportsWithObservationAverages = reports.map((report) => {
       const grades = 'grades' in report ? report.grades : [];
+      const primary = isPrimaryLevel(report.class.level);
       const validGrades = grades.filter((grade) => grade.score != null && grade.coefficient != null);
       const totalCoefficient = validGrades.reduce((sum, grade) => sum + grade.coefficient, 0);
-      const observationAverage = totalCoefficient > 0
-        ? Math.round(validGrades.reduce((sum, grade) => sum + grade.score * grade.coefficient, 0) / totalCoefficient * 100) / 100
-        : report.overallAverage == null
-          ? null
-          : Number(report.overallAverage) * (isPrimaryLevel(report.class.level) ? 2 : 1);
+      const computedAverage = primary
+        ? totalCoefficient > 0
+          ? Math.round(validGrades.reduce((sum, grade) => sum + grade.score * grade.coefficient, 0) / totalCoefficient * 100) / 100
+          : report.overallAverage
+        : grades.length
+          ? this.computeOverallAverage(grades as any, report.class.level)
+          : report.overallAverage;
+      const observationAverage = computedAverage == null ? null : computedAverage * (primary ? 2 : 1);
       return { ...report, observationAverage };
     });
 
@@ -294,12 +304,28 @@ export class ReportsService {
       ? (await this.conductSuggestions(institutionId, [report as any])).get(report.id) ?? null
       : null;
     const termRecap = await this.termRecap({ ...report, classLevel: report.class?.level }, institutionId);
-    const overallAverage = report.overallAverage ?? this.computeOverallAverage(report.grades as any, report.class?.level);
+    const grades = isSecondaryLevel(report.class?.level)
+      ? report.grades.map((grade: any) => {
+        const calculated = calculerMoyenneBulletin(
+          [grade.noteInterro1, grade.noteInterro2, grade.noteInterro3, grade.noteInterro4],
+          grade.noteDevoir, grade.noteComposition, grade.coefficient ?? 1, 20,
+        );
+        return calculated.moyenneMatiere == null ? grade : {
+          ...grade,
+          moyenneMatiere: calculated.moyenneMatiere,
+          score: calculated.moyenneMatiere,
+          weightedScore: calculated.weightedScore,
+        };
+      })
+      : report.grades;
+    const calculatedOverallAverage = this.computeOverallAverage(grades as any, report.class?.level);
+    const overallAverage = calculatedOverallAverage ?? report.overallAverage;
     const mention = report.mention ?? (overallAverage == null ? null : computeMention(overallAverage, report.class?.level));
     // Avant publication, l'aperçu montre déjà les absences / retards calculés depuis les appels
     const attendanceFill = report.status !== 'PUBLISHED' ? await this.autoAttendanceFill(report as any, institutionId) : {};
     return {
       ...report,
+      grades,
       overallAverage,
       mention,
       ...attendanceFill,
@@ -1526,7 +1552,15 @@ export class ReportsService {
 
   private async createTitulaireComment(report: TitulaireCommentReport): Promise<string> {
     const graded = report.grades
-      .map((g) => ({ subject: g.subject.nameFr, score: (g.moyenneMatiere ?? g.score) as number, coefficient: g.coefficient, maxScore: g.subject.maxScore }))
+      .map((g) => {
+        const calculated = isSecondaryLevel(report.class.level)
+          ? calculerMoyenneBulletin(
+            [g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4],
+            g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20,
+          ).moyenneMatiere
+          : null;
+        return { subject: g.subject.nameFr, score: (calculated ?? g.moyenneMatiere ?? g.score) as number, coefficient: g.coefficient, maxScore: g.subject.maxScore };
+      })
       .filter((g) => g.score != null);
     if (!graded.length) throw new BadRequestException("Aucune note n'est encore saisie pour cet élève");
 
@@ -1535,7 +1569,7 @@ export class ReportsService {
     const avg = isPrimaryLevel(report.class.level)
       // Primaire : total des points ÷ total des barèmes (chaque matière sur 10 ou sur 20)
       ? (primaryTotals(report.grades, report.class.level).average10 ?? 0)
-      : report.overallAverage
+      : (isSecondaryLevel(report.class.level) ? this.computeOverallAverage(report.grades as any, report.class.level) : report.overallAverage)
         ?? (totalCoef > 0 ? graded.reduce((s, g) => s + g.score * g.coefficient, 0) / totalCoef : 0);
 
     if (!this.ai.isEnabled) {

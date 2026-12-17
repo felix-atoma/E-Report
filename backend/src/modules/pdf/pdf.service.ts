@@ -387,7 +387,7 @@ export function englishOrdinal(n: number): string {
 
 /** Classes du secondaire : 6ème → Terminale (devoirs surveillés). */
 export function isSecondaryLevel(level: string | null | undefined): boolean {
-  return /^\s*([3-6]\s*(e|è|eme|ème)|2\s*nde|seconde|1\s*(re|ere|ère)|premi[eè]re|tle|terminale)\s*$/i.test(level ?? '');
+  return /^\s*(?:[3-6]\s*(?:e|è|eme|ème)|2\s*nde|seconde|1\s*(?:re|ere|ère)|premi[eè]re|tle|terminale)(?:\s+.*)?$/i.test(level ?? '');
 }
 
 /** Relevé des devoirs surveillés en grands caractères (lisibilité pour les malvoyants). */
@@ -805,7 +805,7 @@ export class PdfService {
       const moyInterros = interros.length > 0
         ? Math.round((interros.reduce((a, b) => a + b, 0) / interros.length) * 100) / 100
         : null;
-      const calc = !isPrimary ? calculerMoyenneBulletin(
+      const calc = isSecondaryLevel(data.classLevel) ? calculerMoyenneBulletin(
         [g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4],
         g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20,
       ) : null;
