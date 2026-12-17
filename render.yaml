@@ -1,12 +1,12 @@
 services:
   - type: web
     name: novabulletin-api
-    runtime: node
+    runtime: docker
     region: frankfurt      # closest to West Africa
     plan: free
-    rootDir: backend
-    buildCommand: wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor > /usr/share/keyrings/google-chrome.gpg && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list && apt-get update -qq && apt-get install -y google-chrome-stable && npm install && npm run build && DATABASE_URL=$DIRECT_URL npx prisma db push
-    startCommand: node dist/main
+    rootDir: .
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
 
     envVars:
