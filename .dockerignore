@@ -1,0 +1,11 @@
+**
+!package.json
+!backend
+!backend/**
+backend/.env
+backend/.env.*
+**/node_modules
+**/dist
+**/coverage
+!shared
+!shared/**

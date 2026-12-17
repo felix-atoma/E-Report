@@ -4,7 +4,8 @@
 services:
   api:
     build:
-      context: ../../backend
+      context: ../..
+      dockerfile: backend/Dockerfile
     container_name: novabulletin-api
     restart: unless-stopped
     env_file: .env
