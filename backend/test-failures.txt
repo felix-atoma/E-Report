@@ -1,0 +1,90 @@
+﻿node.exe : PASS test/unit/grade-averages.spec.ts (44.531 s)
+At C:\Program Files\nodejs\npx.ps1:29 char:3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS test/unit/...c.ts (44.531 s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+FAIL test/unit/reports.service.spec.ts (47.351 s)
+  ΓùÅ ReportsService ΓÇ║ findAll ΓÇö role scoping ΓÇ║ returns all institution reports for ADMIN
+
+    TypeError: Cannot read properties of undefined (reading 'level')
+
+    [0m [90m 151 |[39m     [36mconst[39m reportsWithObservationAverages [33m=[39m 
+reports[33m.[39mmap((report) [33m=>[39m {
+     [90m 152 |[39m       [36mconst[39m grades [33m=[39m [32m'grades'[39m [36min[39m report [33m?[39m 
+report[33m.[39mgrades [33m:[39m [][33m;[39m
+    [31m[1m>[22m[39m[90m 153 |[39m       [36mconst[39m primary [33m=[39m 
+isPrimaryLevel(report[33m.[39m[36mclass[39m[33m.[39mlevel)[33m;[39m
+     [90m     |[39m                                                   [31m[1m^[22m[39m
+     [90m 154 |[39m       [36mconst[39m validGrades [33m=[39m grades[33m.[39mfilter((grade) [33m=>[39m 
+grade[33m.[39mscore [33m!=[39m [36mnull[39m [33m&&[39m grade[33m.[39mcoefficient [33m!=[39m 
+[36mnull[39m)[33m;[39m
+     [90m 155 |[39m       [36mconst[39m totalCoefficient [33m=[39m 
+validGrades[33m.[39mreduce((sum[33m,[39m grade) [33m=>[39m sum [33m+[39m 
+grade[33m.[39mcoefficient[33m,[39m [35m0[39m)[33m;[39m
+     [90m 156 |[39m       [36mconst[39m computedAverage [33m=[39m primary[0m
+
+      at src/modules/reports/reports.service.ts:153:51
+          at Array.map (<anonymous>)
+      at ReportsService.findAll (src/modules/reports/reports.service.ts:151:52)
+      at Object.<anonymous> (test/unit/reports.service.spec.ts:472:22)
+
+  ΓùÅ ReportsService ΓÇ║ findAll ΓÇö role scoping ΓÇ║ scopes PARENT to their children only
+
+    TypeError: Cannot read properties of undefined (reading 'level')
+
+    [0m [90m 151 |[39m     [36mconst[39m reportsWithObservationAverages [33m=[39m 
+reports[33m.[39mmap((report) [33m=>[39m {
+     [90m 152 |[39m       [36mconst[39m grades [33m=[39m [32m'grades'[39m [36min[39m report [33m?[39m 
+report[33m.[39mgrades [33m:[39m [][33m;[39m
+    [31m[1m>[22m[39m[90m 153 |[39m       [36mconst[39m primary [33m=[39m 
+isPrimaryLevel(report[33m.[39m[36mclass[39m[33m.[39mlevel)[33m;[39m
+     [90m     |[39m                                                   [31m[1m^[22m[39m
+     [90m 154 |[39m       [36mconst[39m validGrades [33m=[39m grades[33m.[39mfilter((grade) [33m=>[39m 
+grade[33m.[39mscore [33m!=[39m [36mnull[39m [33m&&[39m grade[33m.[39mcoefficient [33m!=[39m 
+[36mnull[39m)[33m;[39m
+     [90m 155 |[39m       [36mconst[39m totalCoefficient [33m=[39m 
+validGrades[33m.[39mreduce((sum[33m,[39m grade) [33m=>[39m sum [33m+[39m 
+grade[33m.[39mcoefficient[33m,[39m [35m0[39m)[33m;[39m
+     [90m 156 |[39m       [36mconst[39m computedAverage [33m=[39m primary[0m
+
+      at src/modules/reports/reports.service.ts:153:51
+          at Array.map (<anonymous>)
+      at ReportsService.findAll (src/modules/reports/reports.service.ts:151:52)
+      at Object.<anonymous> (test/unit/reports.service.spec.ts:483:7)
+
+  ΓùÅ ReportsService ΓÇ║ findAll ΓÇö role scoping ΓÇ║ returns a partial weighted average for titulaire observation 
+templates
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: ObjectContaining {"include": ObjectContaining {"grades": {"select": {"coefficient": true, "score": 
+true}}}}
+    Received: {"include": {"class": {"select": {"id": true, "level": true, "name": true}}, "createdBy": {"select": 
+{"id": true, "name": true}}, "grades": {"select": {"coefficient": true, "moyenneMatiere": true, "noteComposition": 
+true, "noteDevoir": true, "noteInterro1": true, "noteInterro2": true, "noteInterro3": true, "noteInterro4": true, 
+"score": true}}, "student": {"include": {"user": {"select": {"name": true}}}}}, "orderBy": [{"academicYear": 
+"desc"}, {"termNumber": "desc"}, {"student": {"admissionNumber": "asc"}}], "where": {"academicYear": "2024-2025", 
+"class": {"institutionId": "inst-001"}, "classId": "class-001", "studentId": {"in": ["student-001"]}, "termNumber": 
+1}}
+
+    Number of calls: 1
+
+    [0m [90m 511 |[39m       )[33m;[39m
+     [90m 512 |[39m
+    [31m[1m>[22m[39m[90m 513 |[39m       expect(prisma[33m.[39mreportCard[33m.[39mfindMany)[33m.[39mtoHav
+eBeenCalledWith(expect[33m.[39mobjectContaining({
+     [90m     |[39m                                          [31m[1m^[22m[39m
+     [90m 514 |[39m         include[33m:[39m expect[33m.[39mobjectContaining({
+     [90m 515 |[39m           grades[33m:[39m { select[33m:[39m { score[33m:[39m [36mtrue[39m[33m,[39m 
+coefficient[33m:[39m [36mtrue[39m } }[33m,[39m
+     [90m 516 |[39m         })[33m,[39m[0m
+
+      at Object.<anonymous> (test/unit/reports.service.spec.ts:513:42)
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       3 failed, 48 passed, 51 total
+Snapshots:   0 total
+Time:        51.437 s
+Ran all test suites matching /test\\unit\\reports.service.spec.ts|test\\unit\\grade-averages.spec.ts/i.

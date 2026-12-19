@@ -17,7 +17,7 @@ import {
   annualSettings, annualAverage as computeAnnualAverage, proposedDecision, expectedTermCount as termCountFor, rankWithTies, thresholdOnScale,
 } from './annual';
 import { AiService } from '../ai/ai.service';
-import { calculerMoyenneBulletin } from '../../../../shared/grade-averages.cjs';
+import { calculerMoyenneBulletin, calculerBulletin, classStatistics } from '../../../../shared/grade-averages.cjs';
 
 const CONDUCT_LABELS_FR: Record<string, string> = {
   TRES_BIEN: 'Très bien', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
@@ -320,7 +320,7 @@ export class ReportsService {
       : report.grades;
     const calculatedOverallAverage = this.computeOverallAverage(grades as any, report.class?.level);
     const overallAverage = calculatedOverallAverage ?? report.overallAverage;
-    const mention = report.mention ?? (overallAverage == null ? null : computeMention(overallAverage, report.class?.level));
+    const mention = overallAverage == null ? null : computeMention(overallAverage, report.class?.level);
     // Avant publication, l'aperçu montre déjà les absences / retards calculés depuis les appels
     const attendanceFill = report.status !== 'PUBLISHED' ? await this.autoAttendanceFill(report as any, institutionId) : {};
     return {
@@ -487,13 +487,11 @@ export class ReportsService {
       });
       if (!reports.length) return { recomputed: 0 };
       const averages = reports.map((r) => ({ r, avg: this.computeOverallAverage(r.grades as any, r.class.level) }));
-      const sorted = [...averages].sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0));
-      const rankMap = new Map(sorted.map((x, i) => [x.r.id, i + 1]));
-      const values = averages.map((x) => x.avg ?? 0);
-      const round2 = (v: number) => Math.round(v * 100) / 100;
-      const classHighest = round2(Math.max(...values));
-      const classLowest = round2(Math.min(...values));
-      const classAverage = round2(values.reduce((s, v) => s + v, 0) / values.length);
+      const statistics = classStatistics(averages.map((x) => ({ id: x.r.id, average: x.avg })));
+      const rankMap = statistics.ranks;
+      const classHighest = statistics.classHighest;
+      const classLowest = statistics.classLowest;
+      const classAverage = statistics.classAverage;
 
       const inst = await this.prisma.institution.findUnique({ where: { id: institutionId }, select: { academicSettings: true } });
       const settings = annualSettings(inst?.academicSettings);
@@ -545,16 +543,8 @@ export class ReportsService {
     // Primaire : total des points (chaque matière sur 10 ou sur 20) ÷ total des barèmes
     if (isPrimaryLevel(level)) return primaryTotals(grades, level).average10;
     if (!grades?.length) return null;
-    // Legacy grades without raw assessment marks retain their persisted subject average.
-    const values = (grades as any[]).map((g) => {
-      const computed = calculerMoyenneBulletin([g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4], g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20);
-      return computed.moyenneMatiere !== null
-        ? { points: computed.weightedScore!, coefficient: g.coefficient ?? 1 }
-        : (g.moyenneMatiere ?? g.score) == null ? null : { points: Math.round(Number(g.moyenneMatiere ?? g.score) * (g.coefficient ?? 1) * 100) / 100, coefficient: g.coefficient ?? 1 };
-    }).filter((g): g is { points: number; coefficient: number } => g !== null);
-    const totalWeighted = values.reduce((sum, g) => sum + g.points, 0);
-    const totalCoef = values.reduce((sum, g) => sum + g.coefficient, 0);
-    return totalCoef > 0 ? Math.round((totalWeighted / totalCoef) * 100) / 100 : null;
+    if (!grades?.length) return null;
+    return calculerBulletin(grades as any[]).overallAverage;
   }
 
   /** Seul le professeur titulaire de la classe relit et publie ses bulletins (l'admin garde ce droit). */
@@ -628,22 +618,18 @@ export class ReportsService {
     });
 
     const allAverages = [
-      ...siblings.map((r: any) => ({ id: r.id, avg: this.computeOverallAverage(r.grades as any, report.class.level) ?? r.overallAverage ?? 0 })),
-      { id, avg: overallAverage ?? 0 },
-    ].sort((a, b) => b.avg - a.avg);
-
-    const classSize = allAverages.length;
-    const rankMap = new Map<string, number>();
-    allAverages.forEach((r, i) => rankMap.set(r.id, i + 1));
-
-    const classHighest = Math.round(Math.max(...allAverages.map((r) => r.avg)) * 100) / 100;
-    const classLowest  = Math.round(Math.min(...allAverages.map((r) => r.avg)) * 100) / 100;
-    const classAverage = Math.round(
-      (allAverages.reduce((sum, r) => sum + r.avg, 0) / allAverages.length) * 100,
-    ) / 100;
+      ...siblings.map((r: any) => ({ id: r.id, avg: this.computeOverallAverage(r.grades as any, report.class.level) })),
+      { id, avg: overallAverage },
+    ];
+    const statistics = classStatistics(allAverages.map((r) => ({ id: r.id, average: r.avg })));
+    const rankMap = statistics.ranks;
+    const classSize = statistics.classSize;
+    const classHighest = statistics.classHighest;
+    const classLowest = statistics.classLowest;
+    const classAverage = statistics.classAverage;
 
     await this.prisma.$transaction(
-      allAverages.map((r) =>
+      allAverages.filter((r) => r.avg != null).map((r) =>
         this.prisma.reportCard.update({
           where: { id: r.id },
           data: { classRank: rankMap.get(r.id), classSize, classHighest, classLowest, classAverage },
