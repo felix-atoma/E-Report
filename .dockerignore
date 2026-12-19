@@ -1,8 +1,11 @@
-node_modules
+**
+!package.json
+!backend
+!backend/**
+backend/.env
+backend/.env.*
 **/node_modules
 **/dist
 **/coverage
-.git
-.gitignore
-backend/.env
-backend/.env.*
+!shared
+!shared/**
