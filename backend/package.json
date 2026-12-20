@@ -23,7 +23,8 @@
     "prisma:seed-at-risk": "ts-node -r dotenv/config prisma/seed-at-risk.ts",
     "bulletins:regenerate": "ts-node -T -r dotenv/config scripts/regenerate-bulletins.ts",
     "bulletins:recompute": "ts-node -T -r dotenv/config scripts/recompute-bulletin-grades.ts",
-    "bulletins:correction-audit": "ts-node -T -r dotenv/config scripts/audit-published-college-bulletins.ts"
+    "bulletins:correction-audit": "ts-node -T -r dotenv/config scripts/audit-published-college-bulletins.ts",
+    "bulletins:single-calculation-dry-run": "ts-node -T -r dotenv/config scripts/bulletin-single-calculation-dry-run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",

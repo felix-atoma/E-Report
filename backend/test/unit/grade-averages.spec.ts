@@ -107,15 +107,15 @@ describe('grade averages', () => {
     expect(calculerMoyenneBulletin([10, 10], 10, 10.249, 1).moyenneMatiere).toBe(10.12);
   });
   it.each([
-    { rows: [['SVT',4,[19,17,18,15]],['Maths',3,[12,6,15,12]],['PCT',3,[11,15,18,16]],['Anglais',2,[14,16,15,20]],['Philo',2,[17,12,15,13]],['ECM',2,[16,16,18,16]],['Français',2,[15,17,13,13]],['Hist-Géo',2,[17,7,12,13]],['EPS',1,[15,14,20,15]]], expected: [16.5,11.5,15.33,17.5,13.83,16.33,14,12.5,15.67], total: 310.48, average: 14.79 },
+    { rows: [['SVT',4,[19,17,18,15]],['Maths',3,[12,6,15,12]],['PCT',3,[11,15,18,16]],['Anglais',2,[14,16,15,20]],['Philo',2,[17,12,15,13]],['ECM',2,[16,16,18,16]],['Français',2,[15,17,13,13]],['Hist-Géo',2,[17,7,12,13]],['EPS',1,[15,14,20,15]]], expected: [16.5,11.5,15.33,17.5,13.83,16.33,14,12.5,15.67], total: 310.48, average: 14.78 },
     { rows: [['Philo',4,[11,13,14,16]],['Français',3,[14,17,17,15]],['Anglais',3,[20,20,17,19]],['Hist-Géo',3,[15,15,11,5]],['Allemand',2,[7,9,5,12]],['EPS',1,[12,10,10,19]],['Maths',1,[3,3,6,5]],['PCT',1,[6,7,10,9]],['SVT',1,[16,14,9,9]]], expected: [14.33,15.5,19,9.33,9.5,14.83,4.5,8.33,11], total: 246.47, average: 12.97 },
   ])('checks provided totals and consistency identities', ({ rows, expected, total, average }) => {
-    const result = calculerBulletin(rows.map(([subject, coefficient, marks]) => ({ subject, coefficient, noteInterro1: marks[0], noteInterro2: marks[1], noteDevoir: marks[2], noteComposition: marks[3] })));
+    const result = calculerBulletin((rows as any[]).map((row) => ({ subject: row[0], coefficient: row[1], noteInterro1: row[2][0], noteInterro2: row[2][1], noteDevoir: row[2][2], noteComposition: row[2][3] })));
     expect(result.subjects.map((s) => s.moyenneMatiere)).toEqual(expected);
     expect(result.totalPoints).toBe(total);
     expect(result.overallAverage).toBe(average);
     result.subjects.forEach((s) => { if (s.moyenneMatiere !== null) expect(s.weightedScore).toBe(Math.round(s.moyenneMatiere * s.coefficient * 100) / 100); });
-    expect(result.subjects.reduce((sum, s) => sum + (s.weightedScore ?? 0), 0)).toBe(result.totalPoints);
+    expect(Math.round(result.subjects.reduce((sum, s) => sum + (s.weightedScore ?? 0), 0) * 100) / 100).toBe(result.totalPoints);
     expect(result.overallAverage).toBe(Math.round((result.totalPoints / result.totalCoefficient) * 100) / 100);
   });
 });

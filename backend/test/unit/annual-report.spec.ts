@@ -49,11 +49,11 @@ describe('ReportsService.getAnnualReport', () => {
   let service: ReportsService;
   let prisma: PrismaMock;
   const cls = { id: 'class-1', name: '3ème', level: '3EME', teacher: { id: 'tit-1', name: 'Titulaire' } };
-  const report = (termNumber: number, overallAverage: number | null, grades: any[] = [], extra: any = {}) => ({
+  const report = (termNumber: number, overallAverage: number | null, grades?: any[], extra: any = {}) => ({
     id: `r${termNumber}`, studentId: 'stu-1', classId: 'class-1', termNumber, termType: 'TRIMESTRE', termName: `${termNumber}e Trimestre`,
-    overallAverage, class: cls, grades, councilDecision: null, councilDecisionManual: false, ...extra,
+    overallAverage, class: cls, grades: grades ?? (overallAverage == null ? [] : [grade(overallAverage)]), councilDecision: null, councilDecisionManual: false, ...extra,
   });
-  const grade = (score: number) => ({ subjectId: 'math', coefficient: 4, moyenneMatiere: score, subject: { nameFr: 'Maths', passMark: 10, maxScore: 20 } });
+  const grade = (score: number, coefficient = 4) => ({ subjectId: 'math', coefficient, noteComposition: score, moyenneMatiere: score, subject: { nameFr: 'Maths', passMark: 10, maxScore: 20 } });
 
   beforeEach(async () => {
     prisma = createPrismaMock();
@@ -88,9 +88,9 @@ describe('ReportsService.getAnnualReport', () => {
     prisma.reportCard.findMany
       .mockResolvedValueOnce([report(1, 12), report(2, 12), report(3, 12)])
       .mockResolvedValueOnce([
-        ...[1, 2, 3].map((n) => ({ studentId: 'stu-1', termNumber: n, overallAverage: 12 })),
-        ...[1, 2, 3].map((n) => ({ studentId: 'stu-2', termNumber: n, overallAverage: 15 })),
-        ...[1, 2, 3].map((n) => ({ studentId: 'stu-3', termNumber: n, overallAverage: 8 })),
+        ...[1, 2, 3].map((n) => ({ studentId: 'stu-1', termNumber: n, grades: [grade(12)] })),
+        ...[1, 2, 3].map((n) => ({ studentId: 'stu-2', termNumber: n, grades: [grade(15)] })),
+        ...[1, 2, 3].map((n) => ({ studentId: 'stu-3', termNumber: n, grades: [grade(8)] })),
       ]);
 
     const res = await service.getAnnualReport('stu-1', '2026-2027', 'inst-1', { id: 'tit-1', role: Role.TEACHER });
@@ -178,7 +178,8 @@ describe('ReportsService.getAnnualReport', () => {
   describe('class council (conseil de classe)', () => {
     const rc = (studentId: string, termNumber: number, extra: any = {}) => ({
       id: `${studentId}-t${termNumber}`, studentId, termNumber, termType: 'TRIMESTRE', status: 'PUBLISHED', overallAverage: 12,
-      attendanceAbsentHours: 2, warnings: null, councilDecision: null, councilDecisionManual: false, grades: [], ...extra,
+      attendanceAbsentHours: 2, warnings: null, councilDecision: null, councilDecisionManual: false,
+      grades: [{ noteComposition: 12, coefficient: 1, subject: { maxScore: 20 } }], ...extra,
     });
 
     beforeEach(() => {
@@ -191,10 +192,10 @@ describe('ReportsService.getAnnualReport', () => {
 
     it('uses the live average of an unpublished 3rd-term bulletin, ranks and proposes decisions', async () => {
       prisma.reportCard.findMany.mockResolvedValue([
-        rc('a', 1, { overallAverage: 8 }), rc('a', 2, { overallAverage: 9 }),
+        rc('a', 1, { overallAverage: 8, grades: [{ noteComposition: 8, coefficient: 1, subject: { maxScore: 20 } }] }), rc('a', 2, { overallAverage: 9, grades: [{ noteComposition: 9, coefficient: 1, subject: { maxScore: 20 } }] }),
         // T3 en brouillon : moyenne calculée depuis les notes (14 × 2 + 10 × 1) / 3 = 12,67
-        rc('a', 3, { status: 'DRAFT', overallAverage: null, grades: [{ weightedScore: 28, coefficient: 2 }, { weightedScore: 10, coefficient: 1 }] }),
-        rc('b', 1, { overallAverage: 14 }), rc('b', 2, { overallAverage: 14 }), rc('b', 3, { overallAverage: 14 }),
+        rc('a', 3, { status: 'DRAFT', overallAverage: null, grades: [{ noteComposition: 14, coefficient: 2, subject: { maxScore: 20 } }, { noteComposition: 10, coefficient: 1, subject: { maxScore: 20 } }] }),
+        rc('b', 1, { overallAverage: 14, grades: [{ noteComposition: 14, coefficient: 1, subject: { maxScore: 20 } }] }), rc('b', 2, { overallAverage: 14, grades: [{ noteComposition: 14, coefficient: 1, subject: { maxScore: 20 } }] }), rc('b', 3, { overallAverage: 14, grades: [{ noteComposition: 14, coefficient: 1, subject: { maxScore: 20 } }] }),
       ]);
 
       const sheet = await service.councilSheet('class-1', '2026-2027', 'inst-1', 'tit-1', Role.TEACHER);

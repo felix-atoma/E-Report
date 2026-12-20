@@ -805,16 +805,16 @@ export class PdfService {
       const moyInterros = interros.length > 0
         ? Math.round((interros.reduce((a, b) => a + b, 0) / interros.length) * 100) / 100
         : null;
-      const calc = isSecondaryLevel(data.classLevel) ? calculerMoyenneBulletin(
+      const calc = calculerMoyenneBulletin(
         [g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4],
-        g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20,
-      ) : null;
-      const moy = calc?.moyenneMatiere ?? g.moyenneMatiere ?? g.score;
+        g.noteDevoir, g.noteComposition, g.coefficient ?? 1, g.subject?.maxScore ?? 20,
+      );
+      const moy = calc.moyenneMatiere;
       const primaryScale = isPrimary
         ? primarySubjectMaxForSubject(g.subject, data.classLevel)
         : 20;
       const primaryMoy = moy == null ? null : (moy * primaryScale) / 20;
-      const collègeMoy = !isPrimary && calc?.moyenneMatiere != null ? calc.moyenneMatiere : moy;
+      const collègeMoy = !isPrimary ? moy : null;
       return {
         ...g,
         appreciation: moy == null ? null : appreciationOn20(moy, subjectLang(g.subject?.nameFr)),
@@ -822,7 +822,7 @@ export class PdfService {
         // dans le dénominateur uniquement (les notes sur 20 ne sont pas multipliées une seconde fois).
         weightedScore: isPrimary
           ? (moy == null ? null : (moy * primaryScale) / 20)
-          : (calc?.weightedScore ?? (moy == null ? null : Math.round(moy * (g.coefficient ?? 1) * 100) / 100)),
+          : calc.weightedScore,
         subjectName: englishOnly
           ? primaryEnglishSubjectLabel(g.subject ?? {})
           : g.subject?.nameFr,
@@ -875,7 +875,7 @@ export class PdfService {
     // Moyenne affichée : au primaire, toujours celle des totaux imprimés (cohérente avec la page)
     const calculatedCollegeAverage = !isPrimary && totalCoef > 0
       ? Math.round((totalPoints / totalCoef) * 100) / 100 : null;
-    const displayAverage = isPrimary ? (pt.average10 ?? report.overallAverage) : (calculatedCollegeAverage ?? report.overallAverage);
+    const displayAverage = isPrimary ? pt.average10 : calculatedCollegeAverage;
 
     const absences =
       report.attendanceDays != null && report.attendancePresent != null

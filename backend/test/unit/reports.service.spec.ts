@@ -212,6 +212,7 @@ describe('ReportsService', () => {
           grades: [{
             moyenneMatiere: 16,
             score: 16,
+            noteComposition: 16,
             coefficient: 1,
             subject: { nameFr: 'Mathématiques', maxScore: 20 },
           }],
@@ -308,12 +309,12 @@ describe('ReportsService', () => {
   describe('publish — grade calculation and mention', () => {
     const gradesMathFr = [
       {
-        score: 16, coefficient: 3, weightedScore: 48,
+        score: 16, coefficient: 3, weightedScore: 48, noteComposition: 16,
         teacherComment: null,
         subject: { nameFr: 'Mathématiques', passMark: 10 },
       },
       {
-        score: 12, coefficient: 2, weightedScore: 24,
+        score: 12, coefficient: 2, weightedScore: 24, noteComposition: 12,
         teacherComment: null,
         subject: { nameFr: 'Français', passMark: 10 },
       },
@@ -378,7 +379,7 @@ describe('ReportsService', () => {
     ];
 
     it.each(mentionCases)('score %s/20 → mention "%s"', async ([score], expectedMention) => {
-      buildPublishMocks([{ score, coefficient: 1, weightedScore: score, teacherComment: null, subject: { nameFr: 'Test', passMark: 10 } }]);
+      buildPublishMocks([{ score, coefficient: 1, weightedScore: score, noteComposition: score, teacherComment: null, subject: { nameFr: 'Test', passMark: 10 } }]);
 
       await service.publish(reportCardFixture.id, institutionFixture.id, '', Role.ADMIN);
 
@@ -406,7 +407,7 @@ describe('ReportsService', () => {
       prisma.reportCard.findFirst.mockResolvedValue({
         ...reportCardFixture,
         status: 'REVIEW',
-        grades: [{ score: 16, coefficient: 3, weightedScore: 48, teacherComment: null, subject: { nameFr: 'Math', passMark: 10 } }],
+        grades: [{ score: 16, coefficient: 3, weightedScore: 48, noteComposition: 16, teacherComment: null, subject: { nameFr: 'Math', passMark: 10 } }],
         student: {
           ...studentFixture,
           user: { name: 'Ama' },
@@ -498,8 +499,8 @@ describe('ReportsService', () => {
         overallAverage: null,
         class: { id: classFixture.id, name: classFixture.name, level: classFixture.level },
         grades: [
-          { score: 15, coefficient: 2 },
-          { score: 18, coefficient: 1 },
+          { score: 15, coefficient: 2, noteComposition: 15 },
+          { score: 18, coefficient: 1, noteComposition: 18 },
         ],
       }] as any);
 
@@ -512,7 +513,7 @@ describe('ReportsService', () => {
 
       expect(prisma.reportCard.findMany).toHaveBeenCalledWith(expect.objectContaining({
         include: expect.objectContaining({
-          grades: { select: { score: true, coefficient: true } },
+          grades: { include: { subject: { select: { maxScore: true } } } },
         }),
       }));
       expect(result[0].observationAverage).toBe(16);
@@ -531,6 +532,7 @@ describe('ReportsService', () => {
         grades: [{
           score: average,
           moyenneMatiere: average,
+          noteComposition: average,
           coefficient: 1,
           weightedScore: average,
           subject: { nameFr: 'Mathématiques', maxScore: 20, category: null },
@@ -598,7 +600,7 @@ describe('ReportsService', () => {
       } as any);
       prisma.reportCard.findMany.mockResolvedValue([
         { id: 'verified-report', grades: [grade] },
-        { id: 'other-report', grades: [{ moyenneMatiere: 9, score: 9, coefficient: 1 }] },
+        { id: 'other-report', grades: [{ moyenneMatiere: 9, score: 9, coefficient: 1, noteComposition: 9 }] },
       ] as any);
 
       const result = await service.verifyByCode('VERIFY-1');
