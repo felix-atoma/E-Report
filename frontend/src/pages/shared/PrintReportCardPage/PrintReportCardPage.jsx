@@ -286,8 +286,7 @@ export default function PrintReportCardPage() {
   const totalCoef   = grades.reduce((s, g) => s + (g.coefficient ?? 0), 0);
   const totalPoints = grades.reduce((s, g) => s + (g.weightedScore ?? 0), 0);
 
-  // Primaire (CI → CM2) : moyenne générale sur 10 ; moyennes par matière restent normalisées sur 20.
-  // Même règle que isPrimaryLevel() côté PDF (backend/src/modules/pdf/pdf.service.ts).
+  // Primaire : each subject stays on its configured /10 or /20 scale.
   const isPrimary = isPrimaryLevel(report.class?.level);
   const denom = isPrimary ? 10 : 20;
   const fmtS = (v) => (v == null ? '—' : fmt(v));
@@ -300,13 +299,8 @@ export default function PrintReportCardPage() {
   // Primaire : chaque matière garde son barème (« Noté sur » 10 ou 20) ; total = somme des notes sur
   // la somme des barèmes, moyenne /10 = total ÷ maximum × 10. Même calcul que primaryTotals() côté PDF.
   const level = report.class?.level ?? '';
-  const normalizedName = (g) => (g.subject?.nameFr ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const ceCoef2 = (g) => /dictee.*question|question.*dictee|calcul\s+ecrit|probleme/.test(normalizedName(g));
-  const cmCoef2 = (g) => /dictee.*question|question.*dictee|etude\s+de\s+texte|calcul\s+ecrit|probleme/.test(normalizedName(g));
-  const isCe12 = /^\s*CE\s*[12]\s*$/i.test(level);
-  const isCm12 = /^\s*CM\s*[12]\s*$/i.test(level);
-  const primaryCoefficient = (g) => isCe12 ? (ceCoef2(g) ? 2 : 1) : isCm12 ? (cmCoef2(g) ? 2 : 1) : 1;
-  const subjectMax = (g) => primaryCoefficient(g) === 2 ? 20 : 10;
+  const primaryCoefficient = (g) => (Number(g.subject?.maxScore ?? 20) <= 10 ? 1 : 2);
+  const subjectMax = (g) => Number(g.subject?.maxScore ?? 20);
   const displayCoefficient = (g) => isPrimary ? primaryCoefficient(g) : g.coefficient;
   // Les matières anglaises sont imprimées dans le PDF anglais séparé.
   const isEnglish = (g) => {
@@ -323,18 +317,15 @@ export default function PrintReportCardPage() {
   const englishTotalMax = 0;
   let primaryTotal = 0;
   let primaryTotalMax = 0;
-  let primaryTotalCoefficient = 0;
   primaryGrades.forEach((g) => {
-    const m20 = g.moyenneMatiere ?? g.score;
-    if (m20 == null) return;
-    const coefficient = primaryCoefficient(g);
-    primaryTotal += (m20 * subjectMax(g)) / 20;
-    primaryTotalMax += 10 * coefficient;
-    primaryTotalCoefficient += coefficient;
+    const printedAverage = g.moyenneMatiere ?? g.score;
+    if (printedAverage == null) return;
+    primaryTotal += Math.round((printedAverage + Number.EPSILON) * 100) / 100;
+    primaryTotalMax += subjectMax(g);
   });
-  // La valeur interne est conservée sur 20 ; le bulletin l'affiche sur 10 au primaire.
+  primaryTotal = Math.round((primaryTotal + Number.EPSILON) * 100) / 100;
   const displayAverage = isPrimary && primaryTotalMax > 0
-    ? Math.floor((primaryTotal / primaryTotalCoefficient) * 100) / 100
+    ? Math.round((primaryTotal / primaryTotalMax * 10 + Number.EPSILON) * 100) / 100
     : report.overallAverage;
   const absences = report.attendanceDays != null && report.attendancePresent != null
     ? report.attendanceDays - report.attendancePresent
@@ -550,7 +541,7 @@ export default function PrintReportCardPage() {
             <tbody>
               {primaryGrades.map((g) => {
                 const moy = g.moyenneMatiere ?? g.score;
-                const subjectMoy = moy == null ? null : (moy * subjectMax(g)) / 20;
+                const subjectMoy = moy;
                 const fail = subjectMoy != null && subjectMoy < (subjectMax(g) / 2);
                 return (
                   <tr key={g.subjectId ?? g.id}>
@@ -603,7 +594,7 @@ export default function PrintReportCardPage() {
                       <tr key={g.subjectId ?? g.id}>
                         <td className="pr-extra__subj">{g.subject?.nameFr ?? '—'}</td>
                         <td className={`pr-extra__note${fail ? ' pr-grades__fail' : ' pr-grades__pass'}`}>
-                          {moy == null ? '—' : fmt((moy * subjectMax(g)) / 20)}
+                          {moy == null ? '—' : fmt(moy)}
                           <span className="pr-val-denom">/{subjectMax(g)}</span>
                         </td>
                         <td>{g.rangMatiere ?? '—'}</td>

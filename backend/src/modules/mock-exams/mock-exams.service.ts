@@ -507,7 +507,7 @@ export class MockExamsService {
       const totalPoints = filled.reduce((s, g) => s + (g.score ?? 0) * (primaryComposition ? 1 : g.coefficient), 0);
       const totalCoefficient = filled.reduce((s, g) => s + g.coefficient, 0);
       const average = primaryComposition
-        ? (totalCoefficient > 0 ? Math.floor((totalPoints / totalCoefficient) * 100) / 100 : null)
+        ? (totalMax > 0 ? round2((totalPoints / totalMax) * 10) : null)
         : (totalMax > 0 ? round2((totalPoints / totalMax) * scale) : null);
 
       return {

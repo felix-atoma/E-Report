@@ -96,14 +96,37 @@ export class ReportsService {
     if (filters.academicYear) where.academicYear = filters.academicYear;
     if (filters.termName) where.termName = filters.termName;
 
-    return this.prisma.reportCard.findMany({
+    const reports = await this.prisma.reportCard.findMany({
       where,
       include: {
         student: { include: { user: { select: { name: true } } } },
         class: { select: { id: true, name: true, level: true } },
+        grades: { include: { subject: { select: { maxScore: true, nameFr: true, nameEn: true, code: true, category: true } } } },
       },
       orderBy: [{ classRank: 'asc' }, { overallAverage: 'desc' }],
     });
+    const groups = new Map<string, any[]>();
+    for (const report of reports as any[]) {
+      const key = `${report.classId}|${report.academicYear}|${report.termNumber}`;
+      groups.set(key, [...(groups.get(key) ?? []), report]);
+    }
+    const corrected = new Map<string, any>();
+    for (const group of groups.values()) {
+      const stats = classStatistics(group.map((report) => ({ id: report.id, average: this.computeOverallAverage(report.grades, report.class.level) })));
+      for (const report of group) corrected.set(report.id, {
+        overallAverage: this.computeOverallAverage(report.grades, report.class.level),
+        classRank: stats.ranks.get(report.id) ?? null,
+        classSize: stats.classSize,
+        classAverage: stats.classAverage,
+        classHighest: stats.classHighest,
+        classLowest: stats.classLowest,
+      });
+    }
+    return (reports as any[]).map(({ grades, ...report }) => ({
+      ...report,
+      ...corrected.get(report.id),
+      mention: corrected.get(report.id)?.overallAverage == null ? null : computeMention(corrected.get(report.id).overallAverage, report.class.level),
+    }));
   }
 
   async findAll(
@@ -294,16 +317,8 @@ export class ReportsService {
       : null;
     const termRecap = await this.termRecap({ ...report, classLevel: report.class?.level }, institutionId);
     const grades = report.grades.map((grade: any) => {
-      const calculated = calculerMoyenneBulletin(
-        [grade.noteInterro1, grade.noteInterro2, grade.noteInterro3, grade.noteInterro4],
-        grade.noteDevoir, grade.noteComposition, grade.coefficient ?? 1,
-        isPrimaryLevel(report.class?.level) ? grade.subject?.maxScore ?? 20 : 20,
-      );
-      const average = calculated.moyenneMatiere;
-      const points = average == null ? null : isPrimaryLevel(report.class?.level)
-        ? Math.round((average * primarySubjectMaxForSubject(grade.subject, report.class?.level) / 20) * 100) / 100
-        : calculated.weightedScore;
-      return { ...grade, moyenneMatiere: average, score: average, weightedScore: points };
+      const calculated = this.calculateSubject(grade, report.class?.level);
+      return { ...grade, moyenneMatiere: calculated.moyenneMatiere, score: calculated.moyenneMatiere, weightedScore: calculated.weightedScore };
     });
     const calculatedOverallAverage = this.computeOverallAverage(grades as any, report.class?.level);
     const overallAverage = calculatedOverallAverage;
@@ -323,10 +338,7 @@ export class ReportsService {
     for (const grade of grades as any[]) {
       const candidates = classmates.map((r: any) => {
         const peer = r.grades.find((g: any) => g.subjectId === grade.subjectId);
-        return { id: r.id, average: peer ? calculerMoyenneBulletin(
-          [peer.noteInterro1, peer.noteInterro2, peer.noteInterro3, peer.noteInterro4], peer.noteDevoir,
-          peer.noteComposition, peer.coefficient ?? 1, isPrimaryLevel(report.class?.level) ? peer.subject?.maxScore ?? 20 : 20,
-        ).moyenneMatiere : null };
+        return { id: r.id, average: peer ? this.calculateSubject(peer, report.class?.level).moyenneMatiere : null };
       }).filter((x: any) => x.average != null).sort((a: any, b: any) => b.average - a.average);
       const index = candidates.findIndex((x: any) => x.id === report.id);
       if (index >= 0) {
@@ -385,23 +397,27 @@ export class ReportsService {
           termNumber: { lt: report.termNumber }, class: { institutionId },
         },
         orderBy: { termNumber: 'asc' },
-        select: { termNumber: true, termType: true, overallAverage: true },
+        include: { grades: { include: { subject: { select: { maxScore: true, nameFr: true, nameEn: true, code: true, category: true } } } } },
       }),
       this.prisma.institution.findUnique({ where: { id: institutionId }, select: { academicSettings: true } }),
     ]);
+    const correctedPreviousReports = previousReports.map((r: any) => ({
+      termNumber: r.termNumber, termType: r.termType,
+      overallAverage: r.grades?.length ? this.computeOverallAverage(r.grades, report.classLevel) : r.overallAverage,
+    }));
     const isSemester = report.termType === 'SEMESTRE';
     const label = (n: number) => `Moyenne du ${n === 1 ? '1er' : `${n}e`} ${isSemester ? 'semestre' : 'trimestre'}`;
     const previous = Array.from({ length: Math.max(0, report.termNumber - 1) }, (_, i) => i + 1).map((n) => ({
       termNumber: n,
       label: label(n),
-      average: previousReports.find((r) => r.termNumber === n)?.overallAverage ?? null,
+      average: correctedPreviousReports.find((r) => r.termNumber === n)?.overallAverage ?? null,
     }));
 
     const expected = report.termType === 'TRIMESTRE' ? 3 : report.termType === 'SEMESTRE' ? 2 : null;
     const isLastTerm = expected != null && report.termNumber === expected;
     const settings = annualSettings(inst?.academicSettings);
     const annual = isLastTerm
-      ? computeAnnualAverage([...previousReports, { termNumber: report.termNumber, overallAverage: report.overallAverage }], expected!, settings.weighting)
+      ? computeAnnualAverage([...correctedPreviousReports, { termNumber: report.termNumber, overallAverage: report.overallAverage }], expected!, settings.weighting)
       : null;
     const promotionThreshold = thresholdOnScale(settings.promotionThreshold, isPrimaryLevel(report.classLevel));
     const proposed = isLastTerm ? proposedDecision(annual, promotionThreshold) : null;
@@ -559,14 +575,24 @@ export class ReportsService {
    * Moyenne générale d'un bulletin (sur 20) à partir de ses notes — celle calculée à la publication,
    * aussi utilisée par le conseil de classe avant que les bulletins soient publiés.
    */
-  private computeOverallAverage(grades: Parameters<typeof primaryTotals>[0], level: string | null | undefined): number | null {
-    // Primary rules use corrected raw mark averages, then their configured scale and coefficients.
+  private calculateSubject(grade: any, level: string | null | undefined): any {
     if (isPrimaryLevel(level)) {
-      return calculerBulletinPrimaire((grades ?? []).map((grade: any) => ({
+      return calculerBulletinPrimaire([{
         ...grade,
         coefficient: primarySubjectCoefficient(grade.subject, level),
         maxScore: primarySubjectMaxForSubject(grade.subject, level),
         english: isPrimaryEnglish(grade.subject),
+      }]).subjects[0];
+    }
+    return calculerBulletin([grade]).subjects[0];
+  }
+
+  private computeOverallAverage(grades: Parameters<typeof primaryTotals>[0], level: string | null | undefined): number | null {
+    // Primary rules use corrected raw mark averages, then their configured scale and coefficients.
+    if (isPrimaryLevel(level)) {
+      return calculerBulletinPrimaire((grades ?? []).map((grade: any) => ({
+        ...grade, coefficient: primarySubjectCoefficient(grade.subject, level),
+        maxScore: primarySubjectMaxForSubject(grade.subject, level), english: isPrimaryEnglish(grade.subject),
       }))).overallAverage;
     }
     if (!grades?.length) return null;
@@ -1845,13 +1871,11 @@ export class ReportsService {
     const enrolments = await this.prisma.classStudent.findMany({
       where: { classId: r.classId, academicYear: r.academicYear },
       select: { studentId: true },
-    });
+    }) ?? [];
     classStats.classSize = enrolments.length || classStats.classSize;
     const correctedAverage = this.computeOverallAverage(r.grades, r.class.level);
     const classRank = classStats.ranks.get(r.id) ?? null;
-    const calcGrade = (g: any) => isPrimaryLevel(r.class.level)
-      ? calculerBulletinPrimaire([{ ...g, coefficient: primarySubjectCoefficient(g.subject, r.class.level), maxScore: primarySubjectMaxForSubject(g.subject, r.class.level), english: isPrimaryEnglish(g.subject) }]).subjects[0]
-      : calculerBulletin([g]).subjects[0];
+    const calcGrade = (g: any) => this.calculateSubject(g, r.class.level);
     const correctedGrades = r.grades.map((g: any) => {
       const calc = calcGrade(g);
       const peers = classmates.map((peer: any) => ({ id: peer.id, average: (() => { const pg = peer.grades.find((x: any) => x.subjectId === g.subjectId); return pg ? calcGrade(pg).moyenneMatiere : null; })() }))

@@ -75,6 +75,17 @@ describe('grade averages', () => {
     expect(Math.round((total / 19) * 100) / 100).toBe(11.48);
   });
 
+  it.each([
+    { total: 218.29, coefficient: 19, parts: [[1, 11.29], [18, 11.5]], average: 11.49 },
+    { total: 309, coefficient: 21, parts: [[1, 12], [20, 14.85]], average: 14.71 },
+    { total: 286.17, coefficient: 21, parts: [[1, 10.17], [20, 13.8]], average: 13.63 },
+  ])('keeps secondary weighted totals at $total / $coefficient', ({ total, coefficient, parts, average }) => {
+    const result = calculerBulletin(parts.map(([coef, mark]) => ({ coefficient: coef, noteComposition: mark })));
+    expect(result.totalCoefficient).toBe(coefficient);
+    expect(result.totalPoints).toBe(total);
+    expect(result.overallAverage).toBe(average);
+  });
+
   it('keeps absent components out of the subject average and returns null when all marks are absent', () => {
     expect(calculerMoyenneBulletin([16, null, undefined], 8, 12, 3)).toEqual({
       moyenneClasse: 12, moyenneMatiere: 12, weightedScore: 36,

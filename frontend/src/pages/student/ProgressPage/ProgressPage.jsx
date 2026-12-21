@@ -233,13 +233,13 @@ function ProgressPage() {
                             {s.termAverages.map((avg, j) => (
                               <td key={j} className={avg !== null && avg < 10 ? 'progress-subject-table__fail' : ''}>
                                 {avg !== null
-                                  ? (avg * (isPrimaryLevel(annualReport?.class?.level) ? s.max / 20 : 1)).toFixed(2).replace('.', ',')
+                                  ? avg.toFixed(2).replace('.', ',')
                                   : '—'}
                               </td>
                             ))}
                             <td className="progress-subject-table__annual">
                               {s.annualAverage !== null
-                                ? `${(s.annualAverage * (isPrimaryLevel(annualReport?.class?.level) ? s.max / 20 : 1)).toFixed(2).replace('.', ',')} / ${isPrimaryLevel(annualReport?.class?.level) ? s.max : 20}`
+                                ? `${s.annualAverage.toFixed(2).replace('.', ',')} / ${isPrimaryLevel(annualReport?.class?.level) ? s.max : 20}`
                                 : '—'}
                             </td>
                           </tr>

@@ -8,7 +8,7 @@ import * as Handlebars from 'handlebars';
 import * as QRCode from 'qrcode';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { scoreToFrench } from './number-to-french';
-import { calculerMoyenneBulletin } from '../../../../shared/grade-averages.cjs';
+import { calculerMoyenneBulletin, calculerBulletinPrimaire } from '../../../../shared/grade-averages.cjs';
 import { appreciationOn20, subjectLang } from '../../common/utils/appreciation.util';
 
 let _browser: import('puppeteer').Browser | null = null;
@@ -220,7 +220,8 @@ export function primarySubjectMaxForSubject(subject: { maxScore?: number | null;
     || subject?.category?.trim().toUpperCase() === 'ANGLAIS'
     || names.some((name) => /anglais|english/.test(name))
   )) return 20;
-  return primarySubjectCoefficient(subject, level) === 2 ? 20 : 10;
+  if (isPrimaryEnglish(subject)) return 20;
+  return primarySubjectMax(subject?.maxScore);
 }
 
 export function isCmSubjectWithCoef2(subject: { nameFr?: string | null } | null | undefined): boolean {
@@ -231,10 +232,6 @@ export function isCmSubjectWithCoef2(subject: { nameFr?: string | null } | null 
 /** Coefficients and mark scales used by every primary workflow. */
 export function primarySubjectCoefficient(subject: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null } | null | undefined, level?: string | null): number {
   if (isPrimaryEnglish(subject)) return 1;
-  const lvl = (level ?? '').replace(/\s/g, '').toUpperCase();
-  if (/^(CI|CP1?|CP2?)$/.test(lvl)) return 1;
-  if (/^CE[12]$/.test(lvl)) return /dictee.*question|question.*dictee|calcul\s+ecrit|probleme/.test((subject?.nameFr ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()) ? 2 : 1;
-  if (/^CM[12]$/.test(lvl)) return isCmSubjectWithCoef2(subject) ? 2 : 1;
   return primarySubjectMax(subject?.maxScore) <= 10 ? 1 : 2;
 }
 
@@ -330,27 +327,16 @@ export function englishTotals(grades: Parameters<typeof primaryTotals>[0]) {
  * Matières non notées ignorées.
  */
 export function primaryTotals(grades: Array<{ moyenneMatiere?: number | null; score?: number | null; coefficient?: number | null; subject?: { maxScore?: number | null; nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null } | null }>, level?: string | null) {
-  let total = 0;
-  let max = 0;
-  let totalCoefficient = 0;
-  for (const g of grades) {
-    const moy20 = g.moyenneMatiere ?? g.score;
-    if (moy20 == null) continue;
-    // L'anglais est noté à part au primaire : hors total, moyenne et rang
-    if (isPrimaryEnglish(g.subject)) continue;
-    const coefficient = primarySubjectCoefficient(g.subject, level);
-    const subjectMax = primarySubjectMaxForSubject(g.subject, level);
-    // moyenneMatiere is normalized to /20. Restore the mark on its actual scale before adding it;
-    // a /20 mark already carries coefficient 2, so never multiply earned points by that coefficient.
-    total += (moy20 * subjectMax) / 20;
-    max += 10 * coefficient;
-    totalCoefficient += coefficient;
-  }
+  const result = calculerBulletinPrimaire(grades.map((g) => ({
+    ...g,
+    maxScore: primarySubjectMaxForSubject(g.subject, level),
+    coefficient: primarySubjectCoefficient(g.subject, level),
+    english: isPrimaryEnglish(g.subject),
+  })));
   return {
-    total: Math.round(total * 100) / 100,
-    max,
-    /** Moyenne générale primaire stockée et renvoyée sur 10. */
-    average10: totalCoefficient > 0 ? Math.floor((total / totalCoefficient) * 100) / 100 : null,
+    total: result.totalPoints,
+    max: result.totalMaximum,
+    average10: result.overallAverage,
   };
 }
 
@@ -810,23 +796,29 @@ export class PdfService {
       const moyInterros = interros.length > 0
         ? Math.round((interros.reduce((a, b) => a + b, 0) / interros.length) * 100) / 100
         : null;
-      const calc = calculerMoyenneBulletin(
-        [g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4],
-        g.noteDevoir, g.noteComposition, g.coefficient ?? 1, g.subject?.maxScore ?? 20,
-      );
+      const primaryScale = isPrimary ? primarySubjectMaxForSubject(g.subject, data.classLevel) : 20;
+      const calc = isPrimary
+        ? calculerBulletinPrimaire([{
+          ...g, moyenneMatiere: g.moyenneMatiere ?? g.score,
+          coefficient: primarySubjectCoefficient(g.subject, data.classLevel), maxScore: primaryScale,
+          english: isPrimaryEnglish(g.subject),
+        }]).subjects[0]
+        : calculerMoyenneBulletin(
+          [g.noteInterro1, g.noteInterro2, g.noteInterro3, g.noteInterro4],
+          g.noteDevoir, g.noteComposition, g.coefficient ?? 1, 20,
+        );
       const moy = calc.moyenneMatiere;
-      const primaryScale = isPrimary
-        ? primarySubjectMaxForSubject(g.subject, data.classLevel)
-        : 20;
-      const primaryMoy = moy == null ? null : (moy * primaryScale) / 20;
+      const primaryMoy = moy;
       const collègeMoy = !isPrimary ? moy : null;
       return {
         ...g,
-        appreciation: moy == null ? null : appreciationOn20(moy, subjectLang(g.subject?.nameFr)),
+        appreciation: moy == null ? null : appreciationOn20(
+          isPrimary && primaryScale <= 10 ? moy * 2 : moy, subjectLang(g.subject?.nameFr),
+        ),
         // Même calcul que les compositions mensuelles : points ramenés au barème réel, coefficient
         // dans le dénominateur uniquement (les notes sur 20 ne sont pas multipliées une seconde fois).
         weightedScore: isPrimary
-          ? (moy == null ? null : (moy * primaryScale) / 20)
+          ? (moy == null || isPrimaryEnglish(g.subject) ? null : Math.round(moy * 100) / 100)
           : calc.weightedScore,
         subjectName: englishOnly
           ? primaryEnglishSubjectLabel(g.subject ?? {})
@@ -838,14 +830,14 @@ export class PdfService {
         // Primary appreciation bands follow the subject scale: 70%, 50% and below 50%.
         levelClass: primaryMoy == null ? '' : primaryMoy >= primaryScale * 0.7 ? 'lvl-good' : primaryMoy >= primaryScale / 2 ? 'lvl-pass' : 'lvl-fail',
         rangLabel: g.rangMatiere ? (g.rangMatiere === 1 ? '1er' : `${g.rangMatiere}e`) : null,
-        // La moyenne matière est stockée sur 20 ; l'afficher sur le barème configuré (/10 ou /20).
-        moyLabel: formatScore(moy == null ? null : (moy * primaryScale) / 20),
+        // Primary subject averages are stored and printed on their configured scale.
+        moyLabel: formatScore(moy),
         // Primaire : note ramenée au barème de la matière (/10 ou /20) ; secondaire : sur 20
         noteMax: isPrimary
           ? primaryScale
           : primarySubjectMaxForSubject(g.subject, data.classLevel),
         noteLabel: isPrimary
-          ? (moy == null ? '—' : formatScore((moy * primaryScale) / 20))
+          ? formatScore(moy)
           : fmtScaled(moy),
         ficheSignedAt: g.ficheSignedAt
           ? new Date(g.ficheSignedAt).toLocaleDateString('fr-FR')

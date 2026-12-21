@@ -150,6 +150,7 @@ export default function GradeEntryPage() {
   });
 
   const maxScore       = data?.subject?.maxScore       ?? 20;
+  const isPrimary = /^\s*(CI|CP\s*[12]?|CE\s*[12]|CM\s*[12])\s*$/i.test(data?.classLevel ?? '');
   const hasCoefficient = data?.subject?.hasCoefficient ?? true;
 
   const existingHoursLog = hoursLogs.find(
@@ -515,10 +516,11 @@ export default function GradeEntryPage() {
   const displayRows = rows ?? data?.students ?? [];
   const ranks = computeRanks(displayRows);
 
-  // Barème de la matière : moyenne enregistrée sur 20, affichée sur 10 pour une matière notée sur 10 (primaire)
-  const sc = (v) => (v == null ? v : maxScore === 20 ? v : Math.round((v * maxScore / 20) * 100) / 100);
-  const totalCoef    = displayRows.filter((r) => r.moyenneMatiere !== null).length * coef;
-  const totalPoints  = displayRows.reduce((s, r) => s + (r.moyenneMatiere !== null ? r.moyenneMatiere * coef : 0), 0);
+  // Each primary average is already on the subject scale; /20 rows are not multiplied by 2 again.
+  const sc = (v) => v;
+  const gradedRows = displayRows.filter((r) => r.moyenneMatiere !== null);
+  const totalCoef    = gradedRows.length * (isPrimary ? 1 : coef);
+  const totalPoints  = displayRows.reduce((s, r) => s + (r.moyenneMatiere !== null ? r.moyenneMatiere * (isPrimary ? 1 : coef) : 0), 0);
   const moyClasse    = displayRows.filter((r) => r.moyenneMatiere !== null).length > 0
     ? totalPoints / totalCoef : null;
   const rowsWithMoy  = displayRows.filter((r) => r.moyenneMatiere !== null);
@@ -856,12 +858,12 @@ export default function GradeEntryPage() {
                   <td className="fdn__td fdn__td--computed">{fmt(moyI)}</td>
                   <td className="fdn__td fdn__td--devoir"><NoteInput row={idx} col="dev" value={row.noteDevoir} onChange={(v) => updateRow(idx, 'noteDevoir', v)} disabled={locked} maxScore={maxScore} /></td>
                   <td className="fdn__td fdn__td--compo"><NoteInput row={idx} col="comp" value={row.noteComposition} onChange={(v) => updateRow(idx, 'noteComposition', v)} disabled={locked} maxScore={maxScore} /></td>
-                  <td className={`fdn__td fdn__td--moy ${moy !== null && moy < 10 ? 'fdn__td--fail' : ''}`}>{fmt(sc(moy))}</td>
+                  <td className={`fdn__td fdn__td--moy ${moy !== null && moy < (isPrimary ? maxScore / 2 : 10) ? 'fdn__td--fail' : ''}`}>{fmt(sc(moy))}</td>
                   {hasCoefficient && <td className="fdn__td fdn__td--coef">{coef}</td>}
-                  {hasCoefficient && <td className="fdn__td fdn__td--total">{moy !== null ? fmt(sc(moy) * coef) : '—'}</td>}
+                  {hasCoefficient && <td className="fdn__td fdn__td--total">{moy !== null ? fmt(isPrimary ? moy : moy * coef) : '—'}</td>}
                   <td className="fdn__td fdn__td--rang">{ranks[idx] !== null ? `${ranks[idx]}e` : '—'}</td>
-                  <td className={`fdn__td fdn__td--appr ${apprCls(moy)}`}>
-                    {appreciation(moy, data?.subject?.nameFr) || '—'}
+                  <td className={`fdn__td fdn__td--appr ${apprCls(isPrimary && moy != null ? moy * 20 / maxScore : moy)}`}>
+                    {appreciation(isPrimary && moy != null ? moy * 20 / maxScore : moy, data?.subject?.nameFr) || '—'}
                   </td>
                   <td className="fdn__td fdn__td--teacher">
                     <input

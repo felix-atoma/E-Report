@@ -7,8 +7,8 @@ import { byStudentName } from '../../common/utils/student-order.util';
 import { BulkGradesDto } from './dto/bulk-grades.dto';
 import { SaveClassGradesDto } from './dto/save-class-grades.dto';
 import { examTermNumber } from '../../common/utils/exam-term.util';
-import { primarySubjectCoefficient, primarySubjectMaxForSubject } from '../pdf/pdf.service';
-import { calculerMoyenneBulletin } from '../../../../shared/grade-averages.cjs';
+import { primarySubjectCoefficient, primarySubjectMaxForSubject, isPrimaryEnglish } from '../pdf/pdf.service';
+import { calculerMoyenneBulletin, calculerBulletin, calculerBulletinPrimaire } from '../../../../shared/grade-averages.cjs';
 
 const isPrimaryClass = (level?: string | null) => /^\s*(CI|CP\s*[12]?|CE\s*[12]|CM\s*[12])\s*$/i.test(level ?? '');
 type PrimarySheetSubject = { nameFr?: string | null; nameEn?: string | null; code?: string | null; category?: string | null; maxScore?: number | null };
@@ -50,12 +50,22 @@ export class GradesService {
     if (!report) throw new NotFoundException('Report card not found');
     await this.assertReportAccess(report, requestingUserId, requestingRole);
 
-    return this.prisma.grade.findMany({
+    const grades = await this.prisma.grade.findMany({
       where: { reportCardId: reportId },
       include: {
-        subject: { select: { id: true, nameFr: true, nameEn: true, code: true, passMark: true } },
+        subject: { select: { id: true, nameFr: true, nameEn: true, code: true, passMark: true, maxScore: true, category: true } },
       },
       orderBy: { subject: { nameFr: 'asc' } },
+    });
+    return grades.map((grade: any) => {
+      const result = isPrimaryClass(report.class.level)
+        ? calculerBulletinPrimaire([{
+          ...grade, maxScore: primarySheetMax(grade.subject, report.class.level),
+          coefficient: primarySheetCoefficient(grade.subject, report.class.level),
+          english: isPrimaryEnglish(grade.subject),
+        }]).subjects[0]
+        : calculerBulletin([grade]).subjects[0];
+      return { ...grade, moyenneMatiere: result.moyenneMatiere, score: result.moyenneMatiere, weightedScore: result.weightedScore };
     });
   }
 
@@ -272,16 +282,23 @@ export class GradesService {
           });
         }
 
-        const moy = computeMoyenneMatiere([], row.devoir ?? null, row.compo ?? null, csvMaxScore);
-        const coef = 1; // CSV import always uses coefficient 1
+        const primary = isPrimaryClass(cls.level);
+        const coef = primary ? primarySheetCoefficient(subject, cls.level) : 1;
+        const calculation = primary
+          ? calculerBulletinPrimaire([{
+            noteDevoir: row.devoir ?? null, noteComposition: row.compo ?? null,
+            coefficient: coef, maxScore: csvMaxScore, english: isPrimaryEnglish(subject),
+          }]).subjects[0]
+          : calculerMoyenneBulletin([], row.devoir ?? null, row.compo ?? null, coef, csvMaxScore);
+        const moy = calculation.moyenneMatiere;
         const gradeData = {
           noteDevoir: row.devoir ?? null,
           noteComposition: row.compo ?? null,
-          moyenneMatiere: moy,   // normalized /20
+          moyenneMatiere: moy,
           coefficient: coef,
-          weightedScore: moy !== null ? moy * coef : 0,
+          weightedScore: calculation.weightedScore ?? 0,
           score: moy ?? 0,
-          appreciation: computeAppreciation(moy, subject.nameFr),
+          appreciation: computeAppreciation(moy == null ? null : (primary && csvMaxScore <= 10 ? moy * 2 : moy), subject.nameFr),
         };
 
         await (this.prisma.grade as any).upsert({
@@ -376,10 +393,17 @@ export class GradesService {
         const coef = isPrimaryClass(cls.level)
           ? primarySheetCoefficient(subject, cls.level)
           : (subject.hasCoefficient === false ? 1 : (row.coefficient ?? 1));
-        const calculation = calculerMoyenneBulletin(
-          [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4],
-          row.noteDevoir ?? null, row.noteComposition ?? null, coef, maxScore,
-        );
+        const calculation = isPrimaryClass(cls.level)
+          ? calculerBulletinPrimaire([{
+            noteInterro1: row.noteInterro1, noteInterro2: row.noteInterro2,
+            noteInterro3: row.noteInterro3, noteInterro4: row.noteInterro4,
+            noteDevoir: row.noteDevoir ?? null, noteComposition: row.noteComposition ?? null,
+            coefficient: coef, maxScore, english: isPrimaryEnglish(subject),
+          }]).subjects[0]
+          : calculerMoyenneBulletin(
+            [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4],
+            row.noteDevoir ?? null, row.noteComposition ?? null, coef, maxScore,
+          );
         const moy = calculation.moyenneMatiere;
 
         const gradeData = {
@@ -389,11 +413,11 @@ export class GradesService {
           noteInterro4: row.noteInterro4,
           noteDevoir: row.noteDevoir,
           noteComposition: row.noteComposition,
-          moyenneMatiere: moy,    // always /20 (normalized)
+          moyenneMatiere: moy,
           coefficient: coef,
           weightedScore: calculation.weightedScore,
           score: moy ?? 0,
-          appreciation: computeAppreciation(moy, subject.nameFr), // moy already /20
+          appreciation: computeAppreciation(moy == null ? null : (isPrimaryClass(cls.level) && maxScore <= 10 ? moy * 2 : moy), subject.nameFr),
           teacherComment: row.teacherComment,
           teacherName: row.teacherName,
         };

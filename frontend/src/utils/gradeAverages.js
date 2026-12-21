@@ -1,6 +1,6 @@
 import gradeAverages from '../../../shared/grade-averages.cjs';
 
-const { calculerMoyenneClasse, calculerMoyenneMatiere } = gradeAverages;
+const { calculerMoyenneClasse, calculerMoyenneBulletin } = gradeAverages;
 
 const interrogationsOf = (row) => [row.noteInterro1, row.noteInterro2, row.noteInterro3, row.noteInterro4];
 
@@ -10,9 +10,9 @@ export function calculateClassAverage(row) {
 
 export function calculateSubjectAverage(row, maxScore = 20) {
   if (!Number.isFinite(Number(maxScore)) || Number(maxScore) <= 0) return null;
-  const classAverage = calculateClassAverage(row);
-  const rawAverage = calculerMoyenneMatiere(classAverage, row.noteComposition);
-  return rawAverage === null ? null : rawAverage * 20 / Number(maxScore);
+  return calculerMoyenneBulletin(
+    interrogationsOf(row), row.noteDevoir, row.noteComposition, 1, Number(maxScore),
+  ).moyenneMatiere;
 }
 
 export function calculateInterrogationAverage(row) {

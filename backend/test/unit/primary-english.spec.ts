@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { PdfService, ReportCardData, isPrimaryEnglish, primarySubjectCoefficient, primarySubjectMaxForSubject, primaryTotals } from '../../src/modules/pdf/pdf.service';
+import { calculerBulletinPrimaire, calculerMoyenneBulletin, assertPrimaryBulletinConsistent } from '../../../shared/grade-averages.cjs';
 
 /** Primaire : l'anglais est noté à part (encadré à côté du tableau), hors total, moyenne et rang. */
 describe('primary school — English graded separately', () => {
@@ -24,47 +25,79 @@ describe('primary school — English graded separately', () => {
     expect(isPrimaryEnglish({ nameFr: 'English Writing', code: 'EW' })).toBe(true);
   });
 
-  it('uses class and subject rules for primary coefficients and scales', () => {
-    const coef = (nameFr: string, level: string) => primarySubjectCoefficient({ nameFr }, level);
-    expect(coef('Lecture', 'CP1')).toBe(1);
-    expect(primarySubjectMaxForSubject({ nameFr: 'Lecture', maxScore: 20 }, 'CP2')).toBe(10);
+  it('uses each primary subject scale to determine its coefficient and maximum', () => {
+    expect(primarySubjectCoefficient({ nameFr: 'Lecture', maxScore: 20 }, 'CP1')).toBe(2);
+    expect(primarySubjectCoefficient({ nameFr: 'Lecture', maxScore: 10 }, 'CP2')).toBe(1);
+    expect(primarySubjectMaxForSubject({ nameFr: 'Lecture', maxScore: 20 }, 'CP2')).toBe(20);
+    expect(primarySubjectMaxForSubject({ nameFr: 'Lecture', maxScore: 10 }, 'CM2')).toBe(10);
     expect(primarySubjectMaxForSubject({ nameFr: 'Reading Comprehension', category: 'ANGLAIS', maxScore: 10 }, 'CP2')).toBe(20);
     expect(primarySubjectMaxForSubject({ nameFr: 'English Grammar', maxScore: 10 }, 'CM2')).toBe(20);
     expect(primarySubjectMaxForSubject({ nameFr: 'English Writing', code: 'EW', maxScore: 10 }, 'CM2')).toBe(20);
     expect(primarySubjectMaxForSubject({ nameFr: 'Grammaire', nameEn: 'English Grammar', code: 'GR', category: 'ANGLAIS', maxScore: 10 }, 'CM2')).toBe(20);
-    expect(coef('Dictée et Questions', 'CE1')).toBe(2);
-    expect(coef('Calcul écrit', 'CE2')).toBe(2);
-    expect(coef('Problème', 'CE2')).toBe(2);
-    expect(coef('Étude de texte', 'CE1')).toBe(1);
-    expect(coef('Étude de texte', 'CM1')).toBe(2);
-    expect(coef('Calcul écrit', 'CM2')).toBe(2);
-    expect(coef('Lecture', 'CM2')).toBe(1);
+    expect(primarySubjectCoefficient({ nameFr: 'Calcul écrit', maxScore: 20 }, 'CM2')).toBe(2);
+    expect(primarySubjectCoefficient({ nameFr: 'Calcul écrit', maxScore: 10 }, 'CM2')).toBe(1);
   });
 
-  it('returns the primary overall average directly on 10', () => {
+  it('uses rounded printed rows for the primary total and average', () => {
     const result = primaryTotals([
-      { moyenneMatiere: 20, subject: { nameFr: 'Dictée et questions' } },
-      { moyenneMatiere: 10, subject: { nameFr: 'Lecture' } },
+      { moyenneMatiere: 20, subject: { nameFr: 'Dictée et questions', maxScore: 20 } },
+      { moyenneMatiere: 10, subject: { nameFr: 'Lecture', maxScore: 10 } },
     ], 'CE1');
-    expect(result.average10).toBe(8.33);
+    expect(result).toEqual({ total: 30, max: 30, average10: 10 });
   });
 
   it('applies subject coefficients to the maximum, not again to earned points', () => {
     const grades = [
-      { moyenneMatiere: 10, coefficient: 2, subject: { nameFr: 'Maths', maxScore: 20 } },
-      { moyenneMatiere: 10, coefficient: 2, subject: { nameFr: 'Français', maxScore: 20 } },
-      { moyenneMatiere: 10, coefficient: 2, subject: { nameFr: 'Sciences', maxScore: 20 } },
-      ...[3, 3, 3, 2, 2, 2, 2].map((mark, i) => ({ moyenneMatiere: mark * 2, coefficient: 1, subject: { nameFr: `Matière ${i}`, maxScore: 10 } })),
+      { moyenneMatiere: 10, subject: { nameFr: 'Maths', maxScore: 20 } },
+      { moyenneMatiere: 10, subject: { nameFr: 'Français', maxScore: 20 } },
+      { moyenneMatiere: 10, subject: { nameFr: 'Sciences', maxScore: 20 } },
+      ...[3, 3, 3, 2, 2, 2, 2].map((mark, i) => ({ moyenneMatiere: mark, subject: { nameFr: `Matière ${i}`, maxScore: 10 } })),
     ];
-    expect(primaryTotals(grades)).toEqual({ total: 47, max: 130, average10: 3.61 });
+    expect(primaryTotals(grades)).toEqual({ total: 47, max: 130, average10: 3.62 });
   });
 
   it('leaves English out of the total and the average', () => {
-    // Français 16/20 + Calcul 8/10 (= 16/20) → 24 / 30 → 8/10 → 16/20 ; l'anglais (4/20) ne change rien
-    const without = primaryTotals([g('Français', 16), g('Calcul', 16, 10)]);
-    const withEnglish = primaryTotals([g('Français', 16), g('Calcul', 16, 10), g('Anglais', 4)]);
+    const without = primaryTotals([g('Français', 16), g('Calcul', 8, 10)]);
+    const withEnglish = primaryTotals([g('Français', 16), g('Calcul', 8, 10), g('Anglais', 4)]);
     expect(withEnglish).toEqual(without);
     expect(withEnglish).toEqual({ total: 24, max: 30, average10: 8 });
+  });
+
+  it.each([
+    [[9, 9, 10, 8], 8.67], [[9, 9, 8, 8], 8.33], [[10, 10, 8, 10], 9.67],
+    [[9.5, 8.5, 10, 9.5], 9.42], [[10, 10, 9.5, 9], 9.42], [[10, 5, 10, 9], 8.67],
+  ])('rounds only the final primary average for marks %p', (marks, expected) => {
+    expect(calculerMoyenneBulletin(marks.slice(0, 3), null, marks[3], 1, 20).moyenneMatiere).toBe(expected);
+  });
+
+  it('excludes missing devoir and interrogation marks independently; missing composition and all-missing return the available values', () => {
+    expect(calculerMoyenneBulletin([7, 7], null, 10, 1, 20).moyenneMatiere).toBe(8.5);
+    expect(calculerMoyenneBulletin([17.5, null, 18], null, 20, 1, 20).moyenneMatiere).toBe(18.88);
+    expect(calculerMoyenneBulletin([7, 7], 8, null, 1, 20).moyenneMatiere).toBe(7.33);
+    expect(calculerMoyenneBulletin([null], null, null, 1, 20).moyenneMatiere).toBeNull();
+  });
+
+  it('matches the requested CP2 and CM2 totals using printed row points', () => {
+    const cp2 = [8.67, 8, 8.5, 8.33, 5.67, 9.67, 9.5, 7, 6.83]
+      .map((moyenneMatiere) => ({ moyenneMatiere, maxScore: 10, coefficient: 1 }));
+    const cp2Result = calculerBulletinPrimaire(cp2);
+    expect(cp2Result.subjects.map((s) => s.moyenneMatiere)).toEqual([8.67, 8, 8.5, 8.33, 5.67, 9.67, 9.5, 7, 6.83]);
+    expect(cp2Result).toMatchObject({ totalPoints: 72.17, totalMaximum: 90, overallAverage: 8.02 });
+
+    const cm2Values = [17.83, 17.83, 16.17, 18.88, 9.42, 6.25, 9.5, 9.42, 7.33, 8.67];
+    const cm2 = cm2Values.map((moyenneMatiere, index) => ({ moyenneMatiere, maxScore: index < 4 ? 20 : 10, coefficient: index < 4 ? 2 : 1 }));
+    const cm2Result = calculerBulletinPrimaire(cm2);
+    expect(cm2Result.subjects.map((s) => s.moyenneMatiere)).toEqual(cm2Values);
+    expect(cm2Result).toMatchObject({ totalPoints: 121.3, totalMaximum: 140, overallAverage: 8.66 });
+    expect(cm2Result.subjects.reduce((sum, s) => sum + (s.points ?? 0), 0)).toBeCloseTo(cm2Result.totalPoints, 2);
+  });
+
+  it('checks primary points, total, average, and missing-mark consistency', () => {
+    const grades = [{ noteInterro1: 7, noteInterro2: 7, noteDevoir: null, noteComposition: 10, maxScore: 20, coefficient: 2 }];
+    const result = calculerBulletinPrimaire(grades);
+    expect(assertPrimaryBulletinConsistent(grades, result)).toBe(true);
+    expect(() => assertPrimaryBulletinConsistent(grades, { ...result, totalPoints: 9 })).toThrow('row sum');
+    expect(() => assertPrimaryBulletinConsistent([{ moyenneMatiere: 8.5, maxScore: 20 }], result)).toThrow('no raw marks');
   });
 
   describe('bulletin HTML', () => {
