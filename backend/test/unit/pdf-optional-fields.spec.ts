@@ -1,4 +1,15 @@
-import { PdfService, ReportCardData } from '../../src/modules/pdf/pdf.service';
+import { fmtNote, PdfService, ReportCardData } from '../../src/modules/pdf/pdf.service';
+
+describe('raw mark formatting', () => {
+  it.each([
+    [15, '15'],
+    [14.5, '14,5'],
+    [12.25, '12,25'],
+    [null, '—'],
+  ])('formats %s as %s', (value, expected) => {
+    expect(fmtNote(value as number | null)).toBe(expected);
+  });
+});
 
 /** Date de naissance et photo facultatives : sur le bulletin seulement si l'école les a fournies. */
 describe('report card — optional date of birth and photo', () => {

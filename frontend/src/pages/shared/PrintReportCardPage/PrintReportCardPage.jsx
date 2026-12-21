@@ -73,8 +73,8 @@ function fmtHours(minutes) {
 }
 
 function fmtNote(v) {
-  if (v == null) return '—';
-  return Number(v).toFixed(0);
+  if (v == null || !Number.isFinite(Number(v))) return '—';
+  return Number(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
 }
 
 const DECISION_CHOICES = ['Admis(e) en classe supérieure', 'Redoublant(e)', 'Admis(e) sous réserve', 'Exclu(e)'];

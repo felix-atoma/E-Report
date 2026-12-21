@@ -321,7 +321,7 @@ function MockExamGradePage() {
                             />
                           ) : (
                             <span className="meg-score-readonly">
-                              {val !== '' ? parseFloat(val).toFixed(2) : '—'}
+                              {val !== '' ? parseFloat(val).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') : '—'}
                             </span>
                           )}
                         </td>

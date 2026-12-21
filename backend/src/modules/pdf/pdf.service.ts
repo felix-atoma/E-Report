@@ -81,6 +81,12 @@ function formatScore(value: number | null | undefined): string {
   return value.toFixed(2).replace('.', ',');
 }
 
+/** Format a stored mark without hiding fractional values; retain at most two decimals. */
+export function fmtNote(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(Number(value))) return '—';
+  return Number(value).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+}
+
 /**
  * Image Cloudinary redimensionnée pour le PDF : logo et photo sont souvent des photos de téléphone de
  * plusieurs Mo, intégrées telles quelles par Chrome (PDF de 6 Mo, téléchargement interrompu). Une
@@ -437,9 +443,7 @@ export class PdfService {
     Handlebars.registerHelper('formatScore', (val: number | null) => formatScore(val));
     Handlebars.registerHelper('fmtScore', (val: number | null) => formatScore(val));
     Handlebars.registerHelper('inc', (val: number) => Number(val) + 1);
-    Handlebars.registerHelper('fmtNote', (val: number | null | undefined) =>
-      val == null ? '—' : Number(val).toFixed(0).replace('.', ','),
-    );
+    Handlebars.registerHelper('fmtNote', fmtNote);
 
     this.template = this.loadTemplate();
     this.releveTemplate = Handlebars.compile(
@@ -631,6 +635,7 @@ export class PdfService {
     // Composition d'anglais : relevé entièrement en anglais (textes, dates, décimales avec un point)
     const en = isPercent;
     const num = (v: number | null | undefined) => (en ? formatScore(v).replace(',', '.') : formatScore(v));
+    const noteNum = (v: number | null | undefined) => fmtNote(v);
     const isDs = exam.examType === 'DEVOIR_SURVEILLE' || isCm;
     const isBac = exam.examType === 'BAC1' || exam.examType === 'BAC2';
     const female = student.sex === 'F';
@@ -643,7 +648,7 @@ export class PdfService {
       return {
         ...r,
         max,
-        scoreLabel: num(r.score),
+        scoreLabel: noteNum(r.score),
         pointsLabel: r.score != null ? num(r.score * (isMonthly ? 1 : r.coefficient)) : '—',
         passed: on20 == null || on20 >= 10,
         levelClass: on20 == null ? '' : on20 >= 14 ? 'lvl-good' : on20 >= 10 ? 'lvl-pass' : 'lvl-fail',

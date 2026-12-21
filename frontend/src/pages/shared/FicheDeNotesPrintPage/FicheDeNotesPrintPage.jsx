@@ -58,7 +58,7 @@ function ScoreCell({ v, maxScore = 20 }) {
   const mid = maxScore / 2;
   const hi  = maxScore * 0.7;
   const cls = n >= hi ? 'fdnp__score--high' : n >= mid ? 'fdnp__score--mid' : 'fdnp__score--low';
-  return <span className={`fdnp__score ${cls}`}>{n.toFixed(2).replace('.', ',')}</span>;
+  return <span className={`fdnp__score ${cls}`}>{n.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')}</span>;
 }
 
 // ── localStorage snapshot reader ─────────────────────────────────────────────

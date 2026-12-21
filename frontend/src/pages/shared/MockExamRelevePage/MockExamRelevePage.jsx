@@ -112,6 +112,9 @@ function StudentCard({ student, subjects, exam, institution, teacherSignatures =
   const en = isCaType(exam?.examType);
   const T = en ? T_EN : T_FR;
   const num = (v) => (en ? v.toFixed(2) : v.toFixed(2).replace('.', ','));
+  const noteNum = (v) => {
+    return Number(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+  };
   const mention = apprec(avg, scale, T);
   const result = getResult(avg, exam.examType, student.sex, scale, T);
 
@@ -216,7 +219,7 @@ function StudentCard({ student, subjects, exam, institution, teacherSignatures =
                 <td className="mrel-td mrel-td--subject">{subj.nameFr}</td>
                 <td className="mrel-td mrel-td--center">{subj.coefficient}</td>
                 <td className="mrel-td mrel-td--center mrel-td--score">
-                  {score != null ? num(score) : '—'}
+                  {score != null ? noteNum(score) : '—'}
                   {isCm && <small className="mrel-max"> / {subjMax(subj)}</small>}
                 </td>
                 <td className="mrel-td mrel-td--center">

@@ -57,6 +57,9 @@ function MockExamPalmaresPage() {
     head: 'Le Directeur / La Directrice', headSign: 'Signature et cachet', jury: 'Jury / Responsable pédagogique', sign: 'Signature',
   };
   const num = (v) => (en ? v.toFixed(2) : v.toFixed(2).replace('.', ','));
+  const noteNum = (v) => {
+    return Number(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+  };
   const ordinal = (r) => (en
     ? `${r}${(r % 100 >= 11 && r % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[r % 10] ?? 'th'}`
     : r === 1 ? '1er' : `${r}e`);
@@ -188,7 +191,7 @@ function MockExamPalmaresPage() {
                           key={subj.id}
                           className={`mpal-td mpal-td--score${low ? ' mpal-td--low' : ''}`}
                         >
-                          {score != null ? num(score) : '—'}
+                          {score != null ? noteNum(score) : '—'}
                         </td>
                       );
                     })}
