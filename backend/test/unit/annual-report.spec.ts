@@ -119,7 +119,7 @@ describe('ReportsService.getAnnualReport', () => {
     });
 
     it('2nd term: shows the 1st term average, no annual average yet', async () => {
-      prisma.reportCard.findMany.mockResolvedValueOnce([{ termNumber: 1, termType: 'TRIMESTRE', overallAverage: 11 }]);
+      prisma.reportCard.findMany.mockResolvedValueOnce([{ termNumber: 1, termType: 'TRIMESTRE', overallAverage: 11, grades: [grade(11)] }]);
 
       const r = await service.termRecap(current(2), 'inst-1');
 
@@ -130,8 +130,8 @@ describe('ReportsService.getAnnualReport', () => {
 
     it('3rd term: 1st and 2nd averages, annual average and proposed decision', async () => {
       prisma.reportCard.findMany.mockResolvedValueOnce([
-        { termNumber: 1, termType: 'TRIMESTRE', overallAverage: 10 },
-        { termNumber: 2, termType: 'TRIMESTRE', overallAverage: 12 },
+        { termNumber: 1, termType: 'TRIMESTRE', overallAverage: 10, grades: [grade(10)] },
+        { termNumber: 2, termType: 'TRIMESTRE', overallAverage: 12, grades: [grade(12)] },
       ]);
 
       const r = await service.termRecap(current(3), 'inst-1');

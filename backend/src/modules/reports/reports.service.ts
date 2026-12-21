@@ -10,14 +10,14 @@ import {
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import archiver = require('archiver');
 import { PrismaService } from '../../prisma/prisma.service';
-import { PdfService, isPrimaryLevel, isSecondaryLevel, isPrimaryEnglish, primaryTotals, nextTermStart, primarySubjectMax, primarySubjectMaxForSubject } from '../pdf/pdf.service';
+import { PdfService, isPrimaryLevel, isSecondaryLevel, isPrimaryEnglish, primaryTotals, nextTermStart, primarySubjectMax, primarySubjectMaxForSubject, primarySubjectCoefficient } from '../pdf/pdf.service';
 import { AttendanceService, resolveTermRange, TermAttendance } from '../attendance/attendance.service';
 import { suggestConduct, ConductSuggestion } from './conduct-suggestion';
 import {
   annualSettings, annualAverage as computeAnnualAverage, proposedDecision, expectedTermCount as termCountFor, rankWithTies, thresholdOnScale,
 } from './annual';
 import { AiService } from '../ai/ai.service';
-import { calculerMoyenneBulletin, calculerBulletin, classStatistics } from '../../../../shared/grade-averages.cjs';
+import { calculerMoyenneBulletin, calculerBulletin, calculerBulletinPrimaire, classStatistics } from '../../../../shared/grade-averages.cjs';
 
 const CONDUCT_LABELS_FR: Record<string, string> = {
   TRES_BIEN: 'Très bien', BIEN: 'Bien', ASSEZ_BIEN: 'Assez bien',
@@ -562,17 +562,13 @@ export class ReportsService {
   private computeOverallAverage(grades: Parameters<typeof primaryTotals>[0], level: string | null | undefined): number | null {
     // Primary rules use corrected raw mark averages, then their configured scale and coefficients.
     if (isPrimaryLevel(level)) {
-      const corrected = (grades ?? []).map((grade: any) => ({
+      return calculerBulletinPrimaire((grades ?? []).map((grade: any) => ({
         ...grade,
-        moyenneMatiere: calculerMoyenneBulletin(
-          [grade.noteInterro1, grade.noteInterro2, grade.noteInterro3, grade.noteInterro4],
-          grade.noteDevoir, grade.noteComposition, grade.coefficient ?? 1,
-          grade.subject?.maxScore ?? 20,
-        ).moyenneMatiere,
-      }));
-      return primaryTotals(corrected, level).average10;
+        coefficient: primarySubjectCoefficient(grade.subject, level),
+        maxScore: primarySubjectMaxForSubject(grade.subject, level),
+        english: isPrimaryEnglish(grade.subject),
+      }))).overallAverage;
     }
-    if (!grades?.length) return null;
     if (!grades?.length) return null;
     return calculerBulletin(grades as any[]).overallAverage;
   }
@@ -1840,6 +1836,31 @@ export class ReportsService {
     const ficheMap = new Map(fiches.map((f) => [f.subjectId, f]));
 
     const r = report as any;
+    const classmates = await this.prisma.reportCard.findMany({
+      where: { classId: r.classId, academicYear: r.academicYear, termNumber: r.termNumber,
+        ...(r.status === 'PUBLISHED' ? { status: 'PUBLISHED' } : {}) },
+      include: { grades: { include: { subject: { select: { maxScore: true, nameFr: true, nameEn: true, code: true, category: true } } } } },
+    });
+    const classStats = classStatistics(classmates.map((peer: any) => ({ id: peer.id, average: this.computeOverallAverage(peer.grades, r.class.level) })));
+    const enrolments = await this.prisma.classStudent.findMany({
+      where: { classId: r.classId, academicYear: r.academicYear },
+      select: { studentId: true },
+    });
+    classStats.classSize = enrolments.length || classStats.classSize;
+    const correctedAverage = this.computeOverallAverage(r.grades, r.class.level);
+    const classRank = classStats.ranks.get(r.id) ?? null;
+    const calcGrade = (g: any) => isPrimaryLevel(r.class.level)
+      ? calculerBulletinPrimaire([{ ...g, coefficient: primarySubjectCoefficient(g.subject, r.class.level), maxScore: primarySubjectMaxForSubject(g.subject, r.class.level), english: isPrimaryEnglish(g.subject) }]).subjects[0]
+      : calculerBulletin([g]).subjects[0];
+    const correctedGrades = r.grades.map((g: any) => {
+      const calc = calcGrade(g);
+      const peers = classmates.map((peer: any) => ({ id: peer.id, average: (() => { const pg = peer.grades.find((x: any) => x.subjectId === g.subjectId); return pg ? calcGrade(pg).moyenneMatiere : null; })() }))
+        .filter((x: any) => x.average != null).sort((a: any, b: any) => b.average - a.average);
+      const pos = peers.findIndex((x: any) => x.id === r.id);
+      let subjectRank: number | null = pos < 0 ? null : pos + 1;
+      while (subjectRank != null && subjectRank > 1 && peers[subjectRank - 2].average === peers[pos].average) subjectRank--;
+      return { grade: g, calc, subjectRank };
+    });
     const buffer = await this.pdf.generateReportCardPdfBuffer({
       englishOnly,
       draftPreview: report.status !== 'PUBLISHED',
@@ -1848,9 +1869,9 @@ export class ReportsService {
       termRecap: await this.termRecap(r as any, institutionId),
       report: {
         id: r.id, termName: r.termName, academicYear: r.academicYear, termNumber: r.termNumber, termType: (r as any).termType,
-        overallAverage: r.overallAverage, classRank: r.classRank, classSize: r.classSize,
-        classHighest: r.classHighest ?? null, classLowest: r.classLowest ?? null, classAverage: r.classAverage ?? null,
-        mention: r.mention, conductRating: r.conductRating, teacherComment: r.teacherComment,
+        overallAverage: correctedAverage, classRank, classSize: classStats.classSize,
+        classHighest: classStats.classHighest, classLowest: classStats.classLowest, classAverage: classStats.classAverage,
+        mention: correctedAverage == null ? null : computeMention(correctedAverage, r.class.level), conductRating: r.conductRating, teacherComment: r.teacherComment,
         principalComment: r.principalComment, attendanceDays: r.attendanceDays, attendancePresent: r.attendancePresent,
         attendanceLate: r.attendanceLate ?? null, attendanceAbsent: r.attendanceAbsent ?? null,
         attendanceAbsentHours: r.attendanceAbsentHours ?? null, honorCouncil: r.honorCouncil ?? null,
@@ -1865,10 +1886,10 @@ export class ReportsService {
       classLevel: r.class.level ?? null,
       classTeacherName: r.class.teacher?.name ?? null,
       classTeacherSignature: await this.titulaireSignature(r.class.teacher?.id, r.classId, r.academicYear, r.termNumber),
-      grades: r.grades.map((g: any) => ({
-        score: g.score, moyenneMatiere: g.moyenneMatiere, coefficient: g.coefficient, weightedScore: g.weightedScore,
+      grades: correctedGrades.map(({ grade: g, calc, subjectRank }: any) => ({
+        score: calc.moyenneMatiere, moyenneMatiere: calc.moyenneMatiere, coefficient: calc.coefficient, weightedScore: calc.weightedScore,
         noteInterro1: g.noteInterro1, noteInterro2: g.noteInterro2, noteInterro3: g.noteInterro3, noteInterro4: g.noteInterro4,
-        noteDevoir: g.noteDevoir, noteComposition: g.noteComposition, rangMatiere: g.rangMatiere,
+        noteDevoir: g.noteDevoir, noteComposition: g.noteComposition, rangMatiere: subjectRank,
         appreciation: g.appreciation, teacherComment: g.teacherComment, teacherName: g.teacherName,
         ficheSignedAt: ficheMap.get(g.subjectId)?.signedAt ?? null,
         signatureData: ficheMap.get(g.subjectId)?.signatureData ?? null,

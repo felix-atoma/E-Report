@@ -7,7 +7,13 @@ import { appreciationOn20 } from '../src/common/utils/appreciation.util';
 import { primarySubjectCoefficient, primarySubjectMaxForSubject, isPrimaryEnglish } from '../src/modules/pdf/pdf.service';
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-const eq = (a: unknown, b: unknown) => a === b || (a == null && b == null);
+const comparable = (value: unknown) => value != null && typeof value === 'object' && 'toNumber' in value
+  ? (value as { toNumber: () => number }).toNumber()
+  : value;
+const eq = (a: unknown, b: unknown) => {
+  const left = comparable(a), right = comparable(b);
+  return left === right || (left == null && right == null);
+};
 const isPrimary = (level: string | null) => /^\s*(CI|CP\s*[12]?|CE\s*[12]|CM\s*[12])\s*$/i.test(level ?? '');
 const quote = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 const csv = (rows: Record<string, unknown>[]) => {
@@ -30,6 +36,15 @@ async function main() {
       },
       orderBy: [{ classId: 'asc' }, { academicYear: 'asc' }, { termNumber: 'asc' }],
     });
+    const enrolments = await prisma.classStudent.findMany({
+      where: { academicYear: { in: [...new Set(reports.map((r) => r.academicYear))] } },
+      select: { classId: true, academicYear: true, studentId: true },
+    });
+    const classSizeByYear = new Map<string, number>();
+    for (const e of enrolments) {
+      const key = `${e.classId}|${e.academicYear}`;
+      classSizeByYear.set(key, (classSizeByYear.get(key) ?? 0) + 1);
+    }
     const groups = new Map<string, typeof reports>();
     for (const r of reports) {
       const key = `${r.classId}|${r.academicYear}|${r.termNumber}`;
@@ -53,6 +68,7 @@ async function main() {
           newMention: result.overallAverage == null ? null : appreciationOn20(primary ? result.overallAverage * 2 : result.overallAverage, 'fr') };
       });
       const stats = classStatistics(calculated.map((x) => ({ id: x.r.id, average: x.newAverage })));
+      stats.classSize = classSizeByYear.get(`${group[0].classId}|${group[0].academicYear}`) ?? stats.classSize;
       for (const x of calculated) newByReport.set(x.r.id, { ...x, stats });
       for (const x of calculated) {
         const oldRank = x.r.classRank;
@@ -60,7 +76,14 @@ async function main() {
         const oldMention = x.r.mention;
         const rankChanged = !eq(oldRank, newRank);
         const mentionChanged = !eq(oldMention, x.newMention);
-        const any = !eq(x.oldAverage, x.newAverage) || rankChanged || mentionChanged;
+        const subjectChanged = x.r.grades.some((g: any, i: number) => {
+          const next = x.result.subjects[i];
+          return !eq(g.moyenneMatiere ?? g.score, next.moyenneMatiere) ||
+            !eq(g.weightedScore, x.primary ? next.points : next.weightedScore);
+        });
+        const classChanged = !eq(x.r.classSize, stats.classSize) || !eq(x.r.classAverage, stats.classAverage) ||
+          !eq(x.r.classHighest, stats.classHighest) || !eq(x.r.classLowest, stats.classLowest);
+        const any = subjectChanged || !eq(x.oldAverage, x.newAverage) || rankChanged || mentionChanged || classChanged;
         if (any) changed++;
         if (rankChanged) changedRank++;
         if (mentionChanged) changedMention++;
@@ -99,7 +122,7 @@ async function main() {
     fs.writeFileSync(output, '\uFEFF' + [allHeaders.map(quote).join(','), ...rows.map((row) => allHeaders.map((header) => quote(row[header])).join(','))].join('\r\n') + '\r\n', 'utf8');
     console.log('READ-ONLY DRY RUN — no database writes performed');
     console.log(`Report cards (all statuses, levels, terms): ${reports.length}`);
-    console.log(`Bulletins with changed average, rank, or mention: ${changed}`);
+    console.log(`Bulletins with changed subject/general average, rank, mention, or class statistics: ${changed}`);
     console.log(`Bulletins with changed rank: ${changedRank}`);
     console.log(`Bulletins with changed mention: ${changedMention}`);
     console.log('Primary rule difference: subject averages are normalized to /20 for display; points use each subject scale and primary coefficient; English is excluded; general average is /10 and floored to 2 decimals.');
