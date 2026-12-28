@@ -12,8 +12,10 @@ describe('teacher report comment bands', () => {
     [12, 'mention.assezBien'],
     [13.99, 'mention.assezBien'],
     [14, 'mention.bien'],
-    [16.99, 'mention.bien'],
-    [17, 'mention.excellent'],
+    [15.99, 'mention.bien'],
+    [16, 'mention.tresBien'],
+    [17.99, 'mention.tresBien'],
+    [18, 'mention.excellent'],
     [20, 'mention.excellent'],
   ])('classifies %s/20 as %s', (average, mention) => {
     expect(teacherCommentBandFor(average).mention).toBe(mention);
@@ -27,7 +29,7 @@ describe('teacher report comment bands', () => {
     expect(female[0]).toContain('sérieuse');
     expect(male[0]).toContain('sérieux');
     expect(neutral[0]).toContain('Les résultats sont bons');
-    expect(Object.keys(teacherCommentTemplatesFor('F', 14))[0]).toContain('14 à 16,99');
+    expect(Object.keys(teacherCommentTemplatesFor('F', 14))[0]).toContain('14 à 15,99');
   });
 
   it('uses the same comment bands for equivalent averages on 10 and 20', () => {

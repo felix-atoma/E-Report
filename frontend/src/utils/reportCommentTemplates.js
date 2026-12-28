@@ -1,7 +1,7 @@
 const BANDS = [
   {
-    min: 17,
-    title: '🟢 17 à 20 — Excellent',
+    min: 18,
+    title: '🟣 18 à 20 — Excellent',
     mention: 'mention.excellent',
     female: [
       'Élève excellente et très investie, elle fait preuve d’une maîtrise remarquable des matières.',
@@ -20,8 +20,16 @@ const BANDS = [
     ],
   },
   {
+    min: 16,
+    title: '🟢 16 à 17,99 — Très bien',
+    mention: 'mention.tresBien',
+    female: ['Très bons résultats. Elle maîtrise les notions et doit poursuivre ses efforts.', 'Excellent travail régulier. Elle peut approfondir les matières pour viser l’excellence.', 'Élève appliquée, elle obtient de très bons résultats.'],
+    male: ['Très bons résultats. Il maîtrise les notions et doit poursuivre ses efforts.', 'Excellent travail régulier. Il peut approfondir les matières pour viser l’excellence.', 'Élève appliqué, il obtient de très bons résultats.'],
+    neutral: ['Très bons résultats et bonne maîtrise des notions. Le travail régulier est à poursuivre.', 'Le trimestre est très satisfaisant. Des efforts constants permettront de viser l’excellence.', 'Les résultats sont très bons dans l’ensemble.'],
+  },
+  {
     min: 14,
-    title: '🔵 14 à 16,99 — Bien',
+    title: '🔵 14 à 15,99 — Bien',
     mention: 'mention.bien',
     female: [
       'Élève sérieuse et appliquée, elle obtient de bons résultats. Qu’elle poursuive ses efforts.',
